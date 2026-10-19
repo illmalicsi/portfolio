@@ -31,6 +31,7 @@ import {
   SiGit,
 } from 'react-icons/si'
 
+import lastCustomerImage from '../assets/last-customer.png'
 import prismsqlImage from '../assets/prismsql.png'
 import quintessenceImage from '../assets/quintessence.jpg'
 import dbembPicture from '../assets/dbemb-picture.png'
@@ -267,6 +268,32 @@ export const skillsList = [
 ]
 
 export const projects = [
+  {
+    id: 'last-customer',
+    title: 'Last Customer',
+    shortTitle: 'Last Customer',
+    category: 'graphics',
+    badge: 'Three.js Horror Game',
+    featured: true,
+    description:
+      'A first-person psychological horror game that runs in the browser. You work the night shift at a convenience store from 11 PM to 6 AM, and not everyone who walks in is real. Watch the freezer glass, their eyes, the door and the security monitor, serve the real customers, refuse the rest, and make it to 6 AM. Six endings to discover.',
+    impact:
+      'A complete 3D game on raw Three.js with zero art or audio assets: every texture is drawn procedurally on canvas and every sound is synthesized live with the Web Audio API.',
+    stack: ['Three.js', 'GLSL Shaders', 'Web Audio API', 'JavaScript', 'Vite'],
+    architecture: {
+      rendering:
+        'PS1-style pipeline: vertex snapping patched into Three.js shader chunks, color quantization with Bayer dithering, grain, and a chromatic split that grows with dread',
+      cctv: 'Two security cameras feed a CRT monitor shader with barrel distortion, scanlines, tearing and an infrared night mode, rendered at ~15 fps',
+      tells:
+        '12 "wrong customer" tells built on render layers: missing from the freezer-glass reflection, visible only on camera, no heat signature, eyes that never blink',
+      audio:
+        'Procedural Web Audio synth voices and a dread-driven distortion chain with positional door chimes and footsteps, no audio files',
+    },
+    demo: 'https://illmalicsi.itch.io/last-customer',
+    demoLabel: 'Play on itch.io',
+    github: 'https://github.com/illmalicsi/lastcustomer',
+    image: lastCustomerImage,
+  },
   {
     id: 'prismsql',
     title: 'PrismSQL Studio',

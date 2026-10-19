@@ -96,11 +96,11 @@ export default function CommandPalette({
     },
     {
       id: 'nav-hackathon',
-      label: 'NASA Space Apps: Tala Verde',
+      label: 'Read the Blog',
       shortcut: '4',
       icon: <FiAward size={15} />,
       category: 'Navigation',
-      action: () => navigateTo('#hackathon'),
+      action: () => navigateTo('#blog'),
     },
     {
       id: 'nav-timeline',

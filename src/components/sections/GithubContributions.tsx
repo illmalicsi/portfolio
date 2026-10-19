@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { soundFx } from '../../utils/sound'
 import { prefersReducedMotion } from '../../config/motion'
+import SectionHeader from '../ui/SectionHeader'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -278,30 +279,19 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
     )
   }, [weeks.length, selectedYear])
 
-  // Swiss Dossier editorial cell density
+  // Accent ramp for contribution density
   const getCellClasses = (level: number) => {
     if (level === 0) {
-      return isLight
-        ? 'bg-black/[0.04] border-black/[0.06]'
-        : 'bg-white/[0.04] border-white/[0.06]'
+      return isLight ? 'bg-black/[0.05] border-black/[0.04]' : 'bg-white/[0.05] border-white/[0.04]'
     }
-    if (level === 1) {
-      return isLight
-        ? 'bg-zinc-400 border-zinc-400'
-        : 'bg-zinc-700 border-zinc-700'
-    }
-    if (level === 2) {
-      return isLight
-        ? 'bg-zinc-700 border-zinc-700'
-        : 'bg-zinc-500 border-zinc-500'
-    }
-    if (level === 3) {
-      return isLight
-        ? 'bg-zinc-900 border-zinc-900'
-        : 'bg-zinc-300 border-zinc-300'
-    }
-    // Level 4: Signature vermilion accent!
-    return 'bg-[var(--vermilion)] border-[var(--vermilion)] shadow-[0_0_6px_rgba(232,66,31,0.4)]'
+    const ramp = [
+      '',
+      'bg-[color-mix(in_srgb,var(--accent)_30%,transparent)] border-transparent',
+      'bg-[color-mix(in_srgb,var(--accent)_55%,transparent)] border-transparent',
+      'bg-[color-mix(in_srgb,var(--accent)_80%,transparent)] border-transparent',
+      'bg-[var(--accent)] border-transparent',
+    ]
+    return ramp[level]
   }
 
   const handleCellHover = (e: React.MouseEvent, day: ContributionDay | null) => {
@@ -330,40 +320,30 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
   }
 
   return (
-    <section
-      ref={sectionRef}
-      id="contributions"
-      className="relative px-4 py-24 sm:px-8 md:py-32 lg:px-12 border-t border-hairline max-w-7xl mx-auto w-full select-none"
-    >
-      <div className="w-full">
-        
-        {/* Eyebrow & Profile Link */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-hairline">
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
-            <span>07 / TELEMETRY</span>
-            <span className="h-1 w-1 rounded-full bg-[var(--vermilion)]" />
-            <span>GIT COMMIT STREAM</span>
-          </div>
-
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => soundFx.playClick()}
-            className="group inline-flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-          >
-            <FiGithub size={13} />
-            <span>@{GITHUB_USERNAME}</span>
-            <FiExternalLink size={11} className="transition-transform group-hover:translate-x-0.5" />
-          </a>
-        </div>
-
-        {/* Total Header */}
-        <div className="pb-5">
-          <h3 className="font-display text-[clamp(1.05rem,1.7vw,1.35rem)] sm:text-base font-light text-[var(--text)] tracking-tight">
-            <span className="font-semibold">{yearTotals[selectedYear]}</span> contributions documented in {selectedYear}
-          </h3>
-        </div>
+    <section ref={sectionRef} id="contributions" className="section select-none">
+      <div className="container-page">
+        <SectionHeader
+          index="05"
+          label="Activity"
+          title={
+            <>
+              <span className="text-[var(--accent)]">{yearTotals[selectedYear]}</span> contributions in {selectedYear}.
+            </>
+          }
+          aside={
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => soundFx.playClick()}
+              className="group inline-flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+            >
+              <FiGithub size={13} />
+              <span>@{GITHUB_USERNAME}</span>
+              <FiExternalLink size={11} className="transition-transform group-hover:translate-x-0.5" />
+            </a>
+          }
+        />
 
         {/* Heatmap & Year Switcher */}
         <div className="flex flex-col lg:flex-row gap-6 items-start">
@@ -371,7 +351,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
           {/* Calendar Heatmap Container */}
           <div
             ref={gridContainerRef}
-            className="w-full flex-1 border border-hairline rounded-xl hover:rounded-2xl transition-all duration-300 p-5 sm:p-6 overflow-hidden bg-[var(--text)]/[0.01]"
+            className="w-full flex-1 border border-hairline rounded-2xl p-5 sm:p-6 overflow-hidden"
           >
             <div className="overflow-x-auto scrollbar-none pb-2">
               <div className="inline-block min-w-full">
@@ -418,7 +398,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
                               key={day.date}
                               onMouseEnter={(e) => handleCellHover(e, day)}
                               onMouseLeave={() => setHoveredDay(null)}
-                              className={`contrib-cell h-[10.5px] w-[10.5px] sm:h-[11px] sm:w-[11px] rounded-[1px] border transition-transform duration-150 hover:scale-135 cursor-pointer will-change-transform ${getCellClasses(
+                              className={`contrib-cell h-[10.5px] w-[10.5px] sm:h-[11px] sm:w-[11px] rounded-[2px] border transition-transform duration-150 hover:scale-135 cursor-pointer will-change-transform ${getCellClasses(
                                 day.level
                               )}`}
                             />
@@ -434,7 +414,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
 
             {/* Footer Legend */}
             <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-hairline font-mono text-xs text-[var(--text-muted)]">
-              <span className="text-[11px]">TELEMETRY // VERIFIED COMMIT LOG</span>
+              <span className="text-[11px]">Public + private repositories</span>
 
               <div className="flex items-center gap-2 text-[11px]">
                 <span>Less</span>
@@ -464,7 +444,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
                     soundFx.playClick()
                     setSelectedYear(yr)
                   }}
-                  className={`py-2 px-3 text-xs font-mono text-left transition cursor-pointer border flex items-center justify-between ${
+                  className={`py-2 px-3 rounded-lg text-xs font-mono text-left transition cursor-pointer border flex items-center justify-between ${
                     isActive
                       ? 'border-[var(--text)] bg-[var(--text)]/[0.04] text-[var(--text)] font-semibold'
                       : 'border-hairline text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text)]'
@@ -482,7 +462,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
         {/* Hover Tooltip */}
         {hoveredDay && tooltipPos && (
           <div
-            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full border border-hairline bg-[var(--bg)] px-3 py-1.5 text-[11px] font-mono text-[var(--text)] shadow-xl"
+            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-lg border border-hairline bg-[var(--bg)] px-3 py-1.5 text-[11px] font-mono text-[var(--text)] shadow-xl"
             style={{
               left: `${tooltipPos.x}px`,
               top: `${tooltipPos.y}px`,

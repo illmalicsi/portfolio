@@ -108,8 +108,8 @@ export default function BlogPostPage({
       </div>
 
       {/* ── Minimalist Top Navigation ── */}
-      <header className="sticky top-0 z-50 w-full border-b border-hairline bg-[var(--bg)]/90 backdrop-blur-md px-4 sm:px-8 py-3.5">
-        <div className="mx-auto flex max-w-4xl items-center justify-between">
+      <header className="sticky top-0 z-50 w-full border-b border-hairline bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] backdrop-blur-md px-4 sm:px-8 py-3">
+        <div className="mx-auto flex max-w-2xl items-center justify-between">
           <button
             type="button"
             onClick={() => {
@@ -119,32 +119,30 @@ export default function BlogPostPage({
             className="group flex items-center gap-2 font-mono text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
           >
             <FiArrowLeft className="transition-transform group-hover:-translate-x-1" size={13} />
-            <span>← RETURN [ESC]</span>
+            <span>Back</span>
           </button>
 
           <div className="flex items-center gap-2.5 font-mono text-xs text-[var(--text-muted)]">
             <div className="relative h-5 w-5 overflow-hidden rounded border border-hairline">
               <img src={logoImg} alt="Ivan Louie Logo" className="h-full w-full object-cover" />
             </div>
-            <span className="font-semibold text-[var(--text)]">CHRONICLE</span>
-            <span>/</span>
-            <span>DISPATCH № 01</span>
+            <span className="font-semibold text-[var(--text)]">Blog</span>
           </div>
 
           <button
             type="button"
             onClick={handleShare}
-            className="flex items-center gap-1.5 border border-hairline px-3 py-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text)] transition cursor-pointer"
+            className="flex items-center gap-1.5 rounded-full border border-hairline px-3 py-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text)] transition cursor-pointer"
             title="Copy article link"
           >
             <FiShare2 size={11} />
-            <span>{copied ? 'COPIED' : 'SHARE'}</span>
+            <span>{copied ? 'Copied' : 'Share'}</span>
           </button>
         </div>
       </header>
 
       {/* ── Article Content Container ── */}
-      <main className="mx-auto max-w-3xl px-4 sm:px-8 py-12 sm:py-20 select-none">
+      <main className="mx-auto max-w-2xl px-4 sm:px-8 py-10 sm:py-16">
         
         {/* Article Header Metadata */}
         <div>
@@ -167,13 +165,13 @@ export default function BlogPostPage({
           <Motion.h1
             layoutId="hackathon-story-title"
             transition={SHARED_SPRING}
-            className="font-display text-[clamp(1.75rem,3.2vw,2.5rem)] font-light text-[var(--text)] tracking-tight leading-[1.12]"
+            className="text-[clamp(1.4rem,2.4vw,1.85rem)] font-medium text-[var(--text)] tracking-tight leading-[1.2]"
           >
             {post.title}
           </Motion.h1>
 
           {/* Subtitle */}
-          <p className="mt-4 text-base sm:text-lg text-[var(--text-muted)] leading-relaxed font-body">
+          <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed">
             {post.subtitle}
           </p>
 
@@ -198,8 +196,8 @@ export default function BlogPostPage({
           {/* Key Stat Counters */}
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 border-y border-hairline py-4">
             {post.stats.map((stat) => (
-              <div key={stat.label} className="text-center font-mono">
-                <p className="text-lg font-light text-[var(--text)]">
+              <div key={stat.label} className="text-center">
+                <p className="text-base text-[var(--text)]">
                   {stat.value}
                 </p>
                 <p className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-0.5">
@@ -211,7 +209,7 @@ export default function BlogPostPage({
         </div>
 
         {/* Hero Photo Banner */}
-        <div className="my-10 overflow-hidden border border-hairline bg-[var(--bg)]">
+        <div className="my-10 overflow-hidden rounded-xl border border-hairline bg-[var(--bg)]">
           <img
             src={post.heroImage}
             alt={post.title}
@@ -226,13 +224,13 @@ export default function BlogPostPage({
 
         {/* Article Lead Quote with Instrument Serif italic */}
         <div className="my-8 border-l-2 border-[var(--vermilion)] pl-5 py-2">
-          <p className="font-serif italic text-lg sm:text-xl text-[var(--text)] leading-relaxed">
+          <p className="font-serif-italic text-lg text-[var(--text)] leading-relaxed">
             &ldquo;{post.excerpt}&rdquo;
           </p>
         </div>
 
         {/* Structured Chronological Chapters */}
-        <article className="space-y-14 text-base sm:text-[1.0625rem] text-[var(--text)] leading-relaxed font-body">
+        <article className="space-y-14 text-[15px] text-[var(--text)] leading-relaxed font-body">
           {post.chapters.map((chapter) => (
             <section key={chapter.number} className="space-y-4 pt-6 border-t border-hairline">
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 font-mono text-xs text-[var(--text-muted)]">
@@ -240,18 +238,18 @@ export default function BlogPostPage({
                 <span>{chapter.timing}</span>
               </div>
 
-              <h2 className="font-display text-xl sm:text-2xl font-normal tracking-tight text-[var(--text)]">
+              <h2 className="text-lg font-medium tracking-tight text-[var(--text)]">
                 {chapter.title}
               </h2>
 
-              <div className="space-y-4 text-base sm:text-[1.0625rem] leading-[1.75] text-[var(--text-muted)] max-w-[65ch]">
+              <div className="space-y-4 text-[15px] leading-[1.75] text-[var(--text-muted)] max-w-[65ch]">
                 {chapter.paragraphs.map((p, idx) => (
                   <p key={idx}>{p}</p>
                 ))}
               </div>
 
               {chapter.image && (
-                <div className="my-6 overflow-hidden border border-hairline bg-[var(--bg)]">
+                <div className="my-6 overflow-hidden rounded-xl border border-hairline bg-[var(--bg)]">
                   <img
                     src={chapter.image}
                     alt={chapter.title}
@@ -268,7 +266,7 @@ export default function BlogPostPage({
               )}
 
               {chapter.keyHighlight && (
-                <div className="border border-hairline p-4 text-xs font-mono text-[var(--text-muted)]">
+                <div className="rounded-xl border border-hairline p-4 text-xs font-mono text-[var(--text-muted)]">
                   <span className="text-[var(--vermilion)] mr-2">✦</span>
                   {chapter.keyHighlight}
                 </div>
@@ -277,8 +275,8 @@ export default function BlogPostPage({
           ))}
 
           {/* Key Engineering Takeaway Box */}
-          <section className="border border-hairline p-6 sm:p-8 space-y-2 bg-[var(--text)]/[0.02]">
-            <h2 className="text-base font-display font-medium text-[var(--text)] flex items-center gap-2">
+          <section className="rounded-xl border border-hairline p-6 space-y-2 bg-[var(--accent-soft)]">
+            <h2 className="text-sm font-medium text-[var(--text)] flex items-center gap-2">
               <FiCheckCircle size={15} className="text-[var(--vermilion)]" /> Core Engineering Takeaway
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-muted)] font-body">
@@ -287,8 +285,8 @@ export default function BlogPostPage({
           </section>
 
           {/* Quote Callout Banner */}
-          <div className="border border-hairline p-6 text-center">
-            <blockquote className="font-serif italic text-base sm:text-lg text-[var(--text)]">
+          <div className="rounded-xl border border-hairline p-6 text-center">
+            <blockquote className="font-serif-italic text-lg text-[var(--text)]">
               &ldquo;{post.quote.text}&rdquo;
             </blockquote>
             <p className="font-mono text-xs text-[var(--text-muted)] mt-2">
@@ -301,7 +299,7 @@ export default function BlogPostPage({
             {post.tags.map((tag) => (
               <span
                 key={tag}
-                className="border border-hairline px-2.5 py-1 font-mono text-[11px] text-[var(--text-muted)]"
+                className="chip"
               >
                 #{tag}
               </span>

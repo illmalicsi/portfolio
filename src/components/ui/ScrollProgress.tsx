@@ -32,7 +32,7 @@ export default function ScrollProgress({}: ScrollProgressProps) {
     <div className="fixed top-0 left-0 right-0 z-50 h-[1.5px] bg-transparent pointer-events-none">
       <div
         ref={barRef}
-        className="h-full origin-left bg-[var(--vermilion)] will-change-transform"
+        className="h-full origin-left bg-[var(--accent)] will-change-transform"
         style={{ transform: 'scaleX(0)' }}
       />
     </div>

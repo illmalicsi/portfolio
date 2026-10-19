@@ -6,20 +6,15 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Navbar from './components/layout/Navbar'
 import CommandPalette from './components/layout/CommandPalette'
 import ScrollProgress from './components/ui/ScrollProgress'
-import GridGuides from './components/ui/GridGuides'
-import FilmGrain from './components/ui/FilmGrain'
-import CustomCursor from './components/ui/CustomCursor'
-import Preloader from './components/ui/Preloader'
 
 import Hero from './components/sections/Hero'
 import SelectedWork from './components/sections/SelectedWork'
 import About from './components/sections/About'
-import HackathonJourney from './components/sections/HackathonJourney'
+import Blog from './components/sections/Blog'
+import BottomScreenCat from './components/ui/BottomScreenCat'
 import Timeline from './components/sections/Timeline'
 import Contact from './components/sections/Contact'
 import GithubContributions from './components/sections/GithubContributions'
-import Footer from './components/sections/Footer'
-import BottomScreenCat from './components/ui/BottomScreenCat'
 import BlogPostPage from './components/pages/BlogPostPage'
 import { hackathonBlogPosts } from './data/hackathonBlogData'
 
@@ -29,7 +24,7 @@ import { smoothScrollTo } from './utils/scroll'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const sectionIds = ['home', 'about', 'projects', 'hackathon', 'experience', 'contact', 'contributions']
+const sectionIds = ['home', 'about', 'projects', 'experience', 'blog', 'contributions', 'contact']
 const themeKey = 'portfolio-theme'
 
 function getInitialTheme(): 'dark' | 'light' {
@@ -39,7 +34,7 @@ function getInitialTheme(): 'dark' | 'light' {
   if (queryTheme === 'dark' || queryTheme === 'light') return queryTheme
   const storedTheme = window.localStorage.getItem(themeKey)
   if (storedTheme === 'light' || storedTheme === 'dark') return storedTheme
-  return 'light' // Swiss Dossier light-first default
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
 }
 
 export default function App() {
@@ -47,14 +42,6 @@ export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
   const [isSoundOn, setIsSoundOn] = useState(() => soundFx.isEnabled())
-  const [isPreloaderFinished, setIsPreloaderFinished] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      if (params.get('skip_preloader') === '1') return true
-      return window.sessionStorage.getItem('ilm_portfolio_preloader_seen') === 'true'
-    }
-    return false
-  })
 
   const [activeBlogSlug, setActiveBlogSlug] = useState<string | null>(() => {
     if (typeof window !== 'undefined' && window.location.hash.startsWith('#blog/')) {
@@ -233,20 +220,8 @@ export default function App() {
         toggleTheme()
       } else if (e.key === 'm' || e.key === 'M') {
         toggleSound()
-      } else if (e.key === '1') {
-        smoothScrollTo('#home')
-      } else if (e.key === '2') {
-        smoothScrollTo('#about')
-      } else if (e.key === '3') {
-        smoothScrollTo('#projects')
-      } else if (e.key === '4') {
-        smoothScrollTo('#hackathon')
-      } else if (e.key === '5') {
-        smoothScrollTo('#experience')
-      } else if (e.key === '6') {
-        smoothScrollTo('#contact')
-      } else if (e.key === '7') {
-        smoothScrollTo('#contributions')
+      } else if (/^[1-7]$/.test(e.key)) {
+        smoothScrollTo(`#${sectionIds[Number(e.key) - 1]}`)
       }
     }
 
@@ -269,59 +244,30 @@ export default function App() {
     : null
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg)] text-[var(--text)] selection:bg-[var(--vermilion)] selection:text-white transition-colors duration-200">
-      
-      {/* ── 1. One-time Session Preloader with SVG Stroke Animation & Curtain Wipe ── */}
-      <Preloader
-        onComplete={() => setIsPreloaderFinished(true)}
-        theme={theme}
-      />
+    <div className="relative min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors duration-200">
+      <ScrollProgress />
 
-      {/* ── 2. Custom Cursor for Fine-Pointer Devices (Spring Lag + Ring + View Pill + Text Shrink) ── */}
-      <CustomCursor theme={theme} />
-
-      {/* ── 3. Subtle Analog Film-Grain Overlay (~3% Opacity, Pointer Events None) ── */}
-      <FilmGrain />
-
-      {/* ── 4. Scroll Progress Bar at the top (Vermilion) ── */}
-      <ScrollProgress theme={theme} />
-
-      {/* ── 5. Visible 12-Column Grid Guides with Staggered scaleY Animation ── */}
-      <GridGuides theme={theme} />
-
-      {/* ── 6. Fixed Left Rail on Desktop / Top Bar on Mobile ── */}
       <Navbar
         activeSection={activeSection}
         theme={theme}
         toggleTheme={toggleTheme}
-        isSoundOn={isSoundOn}
-        toggleSound={toggleSound}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
-      {/* ── 7. Main Editorial Page Flow (Offset md:pl-[72px] for Fixed Left Rail) ── */}
-      <div className="md:pl-[72px] min-h-screen flex flex-col justify-between">
-        <main className="relative z-10 flex-1">
-          <Hero
-            theme={theme}
-            startAnimation={isPreloaderFinished}
-          />
-          <About />
-          <SelectedWork />
-          <HackathonJourney onOpenPost={handleOpenBlogPost} />
-          <Timeline />
-          <Contact />
-          <GithubContributions theme={theme} />
-        </main>
+      <main className="relative">
+        <Hero theme={theme} />
+        <About />
+        <SelectedWork />
+        <Timeline />
+        <Blog onOpenPost={handleOpenBlogPost} />
+        <GithubContributions theme={theme} />
+        <Contact theme={theme} />
+      </main>
 
-        {/* ── 8. Minimal Hairline Footer ── */}
-        <Footer />
-      </div>
 
-      {/* ── 9. Ambient Companion Cat (Polite, well-behaved bottom-screen character) ── */}
+      {/* Ambient companion cat walking along the bottom of the screen */}
       <BottomScreenCat theme={theme} />
 
-      {/* ── 10. Full Page Editorial Blog Overlay ── */}
       {activeBlogPost && (
         <BlogPostPage
           post={activeBlogPost}
@@ -331,7 +277,6 @@ export default function App() {
         />
       )}
 
-      {/* ── 11. Global Command Palette ── */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}

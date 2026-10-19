@@ -1,175 +1,111 @@
-import { useState, useEffect } from 'react'
-import {
-  FiArrowUpRight,
-  FiCheck,
-  FiClock,
-  FiSend,
-} from 'react-icons/fi'
+import { lazy, Suspense, useRef, useState } from 'react'
+import { FiArrowUpRight, FiCheck, FiCopy } from 'react-icons/fi'
 import { contactLinks, personalInfo } from '../../data/portfolioData'
-import SlotRollEmail from '../ui/SlotRollEmail'
+import { useInView } from '../../hooks/useInView'
 import { soundFx } from '../../utils/sound'
+import Reveal from '../ui/Reveal'
+import WebGLBoundary from '../three/WebGLBoundary'
 
-const marqueeItems = [
-  'FULL-STACK ARCHITECTURES',
-  'DISTRIBUTED SYSTEMS & REAL-TIME WEB',
-  'TYPESCRIPT • REACT • NODE • PYTHON',
-  'ATENEO DE DAVAO UNIVERSITY',
-  'APPLIED MACHINE LEARNING & MULTIMODAL AGENTS',
-  'AVAILABLE FOR FULL-STACK ROLES',
-]
+const ShaderGradient = lazy(() => import('../three/ShaderGradient'))
 
-export default function Contact() {
-  const [davaoTime, setDavaoTime] = useState('')
-  const [noteText, setNoteText] = useState('')
-  const [noteSent, setNoteSent] = useState(false)
+interface ContactProps {
+  theme: 'dark' | 'light'
+}
 
-  // Live Davao Clock updating every second
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date()
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Manila',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true,
-      })
-      setDavaoTime(formatter.format(now))
+export default function Contact({ theme }: ContactProps) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const inView = useInView(sectionRef)
+  const [copied, setCopied] = useState(false)
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(personalInfo.email)
+      soundFx.playClick()
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      window.location.href = `mailto:${personalInfo.email}`
     }
-
-    updateTime()
-    const timer = setInterval(updateTime, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  const handleSendNote = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!noteText.trim()) return
-
-    soundFx.playSuccess()
-    setNoteSent(true)
-    setTimeout(() => {
-      setNoteText('')
-      setNoteSent(false)
-    }, 3500)
   }
 
   return (
-    <section
-      id="contact"
-      className="relative px-4 py-20 sm:px-8 md:py-28 lg:px-12 border-t border-hairline max-w-7xl mx-auto w-full select-none"
-    >
-      {/* ── 1. Slow Low-Contrast Marquee ── */}
-      <div className="w-full overflow-hidden border-y border-hairline py-2 mb-12 bg-[var(--text)]/[0.015]">
-        <div className="flex w-max animate-swiss-marquee space-x-8 font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-          {[...marqueeItems, ...marqueeItems, ...marqueeItems].map((item, idx) => (
-            <span key={idx} className="flex items-center gap-6">
-              <span>{item}</span>
-              <span className="h-1 w-1 rounded-full bg-[var(--vermilion)] shrink-0" />
-            </span>
-          ))}
-        </div>
+    <section ref={sectionRef} id="contact" className="relative overflow-hidden">
+      <div className="absolute inset-0">
+        {inView && (
+          <WebGLBoundary>
+            <Suspense fallback={null}>
+              <ShaderGradient theme={theme} active={inView} />
+            </Suspense>
+          </WebGLBoundary>
+        )}
       </div>
 
-      <div className="w-full">
-        {/* Section Header */}
-        <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-3.5 font-mono text-[11px] text-[var(--text-muted)]">
-          <div className="flex items-center gap-2">
-            <span>06 / TRANSMISSION</span>
-            <span className="h-1 w-1 rounded-full bg-[var(--vermilion)]" />
-            <span>COMMUNICATIONS DESK</span>
-          </div>
+      <div className="container-page relative z-10 pt-24 pb-20 md:pt-32 md:pb-28">
+        <Reveal>
+          <span className="text-eyebrow">
+            <span className="text-[var(--accent)]">06</span>
+            <span className="mx-2 opacity-40">/</span>Contact
+          </span>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <h2 className="text-display mt-6 max-w-[14ch]">
+            Let's build something <span className="font-serif-italic">together.</span>
+          </h2>
+        </Reveal>
+        <Reveal delay={0.16}>
+          <p className="mt-5 max-w-[48ch] text-[15px] leading-relaxed text-[var(--text-muted)]">
+            Open to internships, full-time roles and interesting collaborations. The fastest way to reach me is email —
+            I usually reply within a day.
+          </p>
+        </Reveal>
 
-          {/* Live Davao Clock */}
-          <div className="flex items-center gap-2">
-            <FiClock size={11} className="text-[var(--vermilion)]" />
-            <span className="text-[var(--text)] font-semibold">DAVAO [UTC+8]:</span>
-            <span className="tabular-nums">{davaoTime || '12:00:00 PM'}</span>
-          </div>
-        </div>
+        <Reveal delay={0.24} className="mt-8 flex flex-wrap items-center gap-3">
+          <a href={contactLinks[0].href} target="_blank" rel="noreferrer" className="btn btn-primary group">
+            {personalInfo.email}
+            <FiArrowUpRight className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </a>
+          <button type="button" onClick={copyEmail} className="btn btn-ghost" aria-live="polite">
+            {copied ? <FiCheck className="text-emerald-500" /> : <FiCopy />}
+            {copied ? 'Copied' : 'Copy email'}
+          </button>
+        </Reveal>
 
-        {/* ── Main Editorial Contact Layout ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          
-          {/* Left Column: Headline, Slot Roll Email, Links (7 cols) */}
-          <div className="lg:col-span-7 space-y-4">
-            <h2 className="font-display text-[clamp(1.35rem,2.4vw,1.85rem)] font-light text-[var(--text)] tracking-tight leading-[1.15]">
-              Let&apos;s build something <br />
-              <span className="font-serif italic font-normal text-[var(--text)]">exceptional together.</span>
-            </h2>
+        <Reveal delay={0.3}>
+          <ul className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-[var(--hairline)] sm:grid-cols-3">
+            {contactLinks.map((link) => {
+              const Icon = link.icon
+              return (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex h-full items-center justify-between gap-4 bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] p-4 backdrop-blur-md transition-colors hover:bg-[color-mix(in_srgb,var(--bg)_65%,transparent)]"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon size={16} className="text-[var(--text-muted)]" />
+                      <span>
+                        <span className="block text-[13px] font-medium">{link.label}</span>
+                        <span className="block font-mono text-xs text-[var(--text-muted)]">{link.value}</span>
+                      </span>
+                    </span>
+                    <FiArrowUpRight className="text-[var(--text-subtle)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--text)]" />
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </Reveal>
+      </div>
 
-            <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-muted)] font-body max-w-[58ch]">
-              Open for full-stack engineering roles, internships, and collaborative software projects. Transmit a note or initiate direct dialogue.
-            </p>
-
-            {/* Oversized Slot-Reel Email Component */}
-            <SlotRollEmail email={personalInfo.email} />
-
-            {/* Direct Channels */}
-            <div className="pt-2 flex flex-wrap items-center gap-5 font-mono text-[11px] text-[var(--text-muted)]">
-              <a
-                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${personalInfo.email}&su=Portfolio%20Inquiry`}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => soundFx.playClick()}
-                className="editorial-link"
-              >
-                <span>Launch Gmail</span>
-                <span>↗</span>
-              </a>
-
-              {contactLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => soundFx.playClick()}
-                  className="editorial-link"
-                >
-                  <span>{link.label}</span>
-                  <span>↗</span>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Right Column: Direct Note Terminal (5 cols) */}
-          <div className="lg:col-span-5 border border-hairline rounded-xl hover:rounded-2xl transition-all duration-300 p-5 sm:p-6 space-y-3.5 bg-[var(--text)]/[0.015]">
-            <div className="flex items-center justify-between border-b border-hairline pb-2 font-mono text-[11px] text-[var(--text-muted)]">
-              <span>DIRECT DISPATCH NOTE</span>
-              <span className="text-[9px] text-[var(--vermilion)]">INPUT // 01</span>
-            </div>
-
-            <form onSubmit={handleSendNote} className="space-y-3">
-              <textarea
-                rows={4}
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                placeholder="Leave an architectural note, opportunity, or message..."
-                className="w-full border border-hairline bg-transparent p-2.5 text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--vermilion)] transition-colors resize-none font-mono"
-              />
-
-              <button
-                type="submit"
-                disabled={!noteText.trim() || noteSent}
-                className="w-full border border-hairline py-2 px-3 font-mono text-[11px] uppercase tracking-wider text-[var(--text)] hover:border-[var(--vermilion)] hover:text-[var(--vermilion)] transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-40"
-              >
-                {noteSent ? (
-                  <>
-                    <FiCheck className="text-[var(--vermilion)]" /> TRANSMISSION SENT
-                  </>
-                ) : (
-                  <>
-                    <FiSend size={11} /> TRANSMIT NOTE
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-
-        </div>
-
+      {/* Sign-off line, sitting on the gradient instead of a separate footer */}
+      <div className="container-page relative z-10 flex items-center justify-between gap-4 pb-8 font-mono text-[11px] text-[var(--text-muted)]">
+        <span>
+          © {new Date().getFullYear()} {personalInfo.name}
+        </span>
+        <a href="#home" className="link-underline hover:text-[var(--text)]">
+          Back to top ↑
+        </a>
       </div>
     </section>
   )
