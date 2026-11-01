@@ -1,25 +1,26 @@
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@500&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ── Design tokens ─────────────────────────────────────────────────────────
-   Dark-first, neutral surfaces with a single cool accent.
+   Warm paper / ink neutrals with a single signal-orange accent.
    `--vermilion` is kept as an alias of `--accent` for older components.
 ─────────────────────────────────────────────────────────────────────────── */
 :root {
-  --bg: #fafaf9;
-  --bg-subtle: #f1f1ef;
-  --surface: #ffffff;
-  --text: #0b0b0c;
-  --text-muted: #5f5f66;
-  --text-subtle: #8b8b92;
-  --hairline: rgba(11, 11, 12, 0.1);
-  --hairline-faint: rgba(11, 11, 12, 0.05);
-  --accent: #3a5bff;
-  --accent-soft: rgba(58, 91, 255, 0.1);
+  --bg: #f3f1ec;
+  --bg-subtle: #ebe8e1;
+  --surface: #fbfaf7;
+  --text: #141310;
+  --text-muted: #5c5851;
+  --text-subtle: #8c877e;
+  --hairline: rgba(20, 19, 16, 0.12);
+  --hairline-faint: rgba(20, 19, 16, 0.05);
+  --accent: #e5470f;
+  --accent-soft: rgba(229, 71, 15, 0.1);
   --vermilion: var(--accent);
-  --paper-card: rgba(255, 255, 255, 0.8);
+  --paper-card: rgba(251, 250, 247, 0.8);
 
   font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--text);
@@ -31,17 +32,17 @@
 }
 
 html.dark {
-  --bg: #08080a;
-  --bg-subtle: #0f0f12;
-  --surface: #121216;
-  --text: #ededef;
-  --text-muted: #9a9aa3;
-  --text-subtle: #6c6c75;
-  --hairline: rgba(237, 237, 239, 0.1);
-  --hairline-faint: rgba(237, 237, 239, 0.05);
-  --accent: #7d95ff;
-  --accent-soft: rgba(125, 149, 255, 0.12);
-  --paper-card: rgba(18, 18, 22, 0.8);
+  --bg: #0c0c0b;
+  --bg-subtle: #141412;
+  --surface: #181816;
+  --text: #edebe6;
+  --text-muted: #9c988f;
+  --text-subtle: #6b6862;
+  --hairline: rgba(237, 235, 230, 0.11);
+  --hairline-faint: rgba(237, 235, 230, 0.05);
+  --accent: #ff6a33;
+  --accent-soft: rgba(255, 106, 51, 0.12);
+  --paper-card: rgba(24, 24, 22, 0.8);
 }
 
 /* ── Typography ────────────────────────────────────────────────────────── */
@@ -58,6 +59,21 @@ html.dark {
   font-family: 'Instrument Serif', Georgia, serif;
   font-style: italic;
   font-weight: 400;
+}
+
+.text-hero {
+  font-size: clamp(2.5rem, 5.6vw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+
+.text-section {
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+  text-wrap: balance;
 }
 
 .text-display {
@@ -112,13 +128,13 @@ html.dark {
 /* ── Layout helpers ────────────────────────────────────────────────────── */
 .container-page {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1200px;
   margin-inline: auto;
   padding-inline: 1.25rem;
 }
 
 @media (min-width: 640px) {
-  .container-page { padding-inline: 2rem; }
+  .container-page { padding-inline: 2.5rem; }
 }
 
 .section {
@@ -152,6 +168,16 @@ html.dark {
 .btn-primary:hover {
   background: var(--accent);
   color: #fff;
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-accent:hover {
+  background: var(--text);
+  color: var(--bg);
 }
 
 .btn-ghost {
@@ -260,6 +286,33 @@ body {
   display: flex;
   width: max-content;
   animation: marquee 40s linear infinite;
+}
+
+.marquee-hover:hover .animate-marquee { animation-play-state: paused; }
+
+/* ── Theme switch: circular reveal from the toggle (View Transitions) ───── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) { z-index: 2; }
+::view-transition-old(root) { z-index: 1; }
+
+/* Freeze colour transitions so the new theme is captured fully settled */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Masked line reveal used by large headlines */
+.line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
 }
 
 @media (prefers-reduced-motion: reduce) {

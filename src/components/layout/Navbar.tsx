@@ -3,6 +3,7 @@ import { AnimatePresence, motion as Motion } from 'framer-motion'
 import { FiCommand, FiMenu, FiMoon, FiSun, FiX } from 'react-icons/fi'
 import { PRIMARY_EASE_CURVE } from '../../config/motion'
 import { soundFx } from '../../utils/sound'
+import Wordmark from '../ui/Wordmark/Wordmark'
 
 export const NAV_ITEMS = [
   { id: 'about', label: 'About' },
@@ -42,12 +43,7 @@ export default function Navbar({ activeSection, theme, toggleTheme, onOpenComman
       }`}
     >
       <nav className="container-page flex h-16 items-center justify-between">
-        <a href="#home" className="group flex items-center gap-2.5" aria-label="Back to top">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--text)] font-mono text-[11px] font-semibold text-[var(--bg)] transition-colors group-hover:bg-[var(--accent)] group-hover:text-white">
-            IM
-          </span>
-          <span className="hidden text-sm font-medium tracking-tight sm:block">Ivan Louie Malicsi</span>
-        </a>
+        <Wordmark />
 
         <ul className="hidden items-center gap-1 md:flex">
           {NAV_ITEMS.map((item) => {
@@ -90,10 +86,22 @@ export default function Navbar({ activeSection, theme, toggleTheme, onOpenComman
               soundFx.playToggle()
               toggleTheme()
             }}
-            className={iconButton}
+            className={`${iconButton} overflow-hidden`}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            data-theme-toggle
           >
-            {theme === 'dark' ? <FiSun size={15} /> : <FiMoon size={15} />}
+            <AnimatePresence mode="wait" initial={false}>
+              <Motion.span
+                key={theme}
+                className="flex"
+                initial={{ rotate: -120, scale: 0.4, opacity: 0 }}
+                animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                exit={{ rotate: 120, scale: 0.4, opacity: 0 }}
+                transition={{ duration: 0.35, ease: PRIMARY_EASE_CURVE }}
+              >
+                {theme === 'dark' ? <FiSun size={15} /> : <FiMoon size={15} />}
+              </Motion.span>
+            </AnimatePresence>
           </button>
           <button
             type="button"

@@ -1,0 +1,110 @@
+/* ── <louie/> developer wordmark ────────────────────────────────────────────
+   Fonts (JetBrains Mono 400/700, Space Grotesk 500) are loaded in index.css.
+   Change --logo-accent here to recolour the slash everywhere.
+─────────────────────────────────────────────────────────────────────────── */
+
+.root {
+  --logo-ink: #111418;
+  --logo-muted: #6b7280;
+  --logo-accent: #e4572e;
+  --logo-subtle: #4a505a;
+}
+
+:global(html.dark) .root {
+  --logo-ink: #f4f5f7;
+  --logo-muted: #9aa0a8;
+  --logo-subtle: #a3a9b3;
+}
+
+/* ── Link + wordmark ───────────────────────────────────────────────────── */
+.link {
+  display: inline-block;
+  color: var(--logo-ink);
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.link:hover,
+.link:focus {
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--logo-accent);
+  outline-offset: 4px;
+}
+
+.mark {
+  display: inline-block;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 30px;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bracket {
+  font-weight: 400;
+  color: var(--logo-muted);
+}
+
+.word {
+  font-weight: 700;
+  color: var(--logo-ink);
+}
+
+.slash {
+  display: inline-block;
+  font-weight: 700;
+  color: var(--logo-accent);
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.link:hover .slash {
+  filter: brightness(1.15);
+  transform: translateY(-0.04em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slash { transition: filter 180ms ease; }
+  .link:hover .slash { transform: none; }
+}
+
+@media (max-width: 639px) {
+  .header .mark { font-size: 24px; }
+}
+
+/* ── Display variant (hero / footer) ───────────────────────────────────── */
+.display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.display .mark {
+  font-size: 76px;
+}
+
+.rule {
+  width: 64px;
+  height: 3px;
+  margin-top: 22px;
+  background: var(--logo-ink);
+}
+
+.name {
+  margin: 18px 0 0;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 16px;
+  letter-spacing: 0.28em;
+  line-height: 1.2;
+  color: var(--logo-subtle);
+}
+
+/* Keep the large mark inside a 320px-wide screen */
+@media (max-width: 639px) {
+  .display .mark { font-size: 56px; }
+  .name { font-size: 14px; }
+}

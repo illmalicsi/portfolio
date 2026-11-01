@@ -8,6 +8,7 @@ import CommandPalette from './components/layout/CommandPalette'
 import ScrollProgress from './components/ui/ScrollProgress'
 
 import Hero from './components/sections/Hero'
+import Marquee from './components/sections/Marquee'
 import SelectedWork from './components/sections/SelectedWork'
 import About from './components/sections/About'
 import Blog from './components/sections/Blog'
@@ -21,6 +22,7 @@ import { hackathonBlogPosts } from './data/hackathonBlogData'
 import { prefersReducedMotion, isTouchDevice } from './config/motion'
 import { soundFx } from './utils/sound'
 import { smoothScrollTo } from './utils/scroll'
+import { switchThemeWithTransition } from './utils/themeTransition'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -230,7 +232,9 @@ export default function App() {
   }, [theme])
 
   const toggleTheme = () => {
-    setTheme((curr) => (curr === 'dark' ? 'light' : 'dark'))
+    // Read the live DOM state so rapid toggles never act on a stale closure
+    const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+    switchThemeWithTransition(current === 'dark' ? 'light' : 'dark', setTheme)
   }
 
   const toggleSound = () => {
@@ -256,6 +260,7 @@ export default function App() {
 
       <main className="relative">
         <Hero theme={theme} />
+        <Marquee />
         <About />
         <SelectedWork />
         <Timeline />
