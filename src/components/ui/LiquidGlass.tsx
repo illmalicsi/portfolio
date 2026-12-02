@@ -43,13 +43,6 @@ export default function LiquidGlass() {
         <feGaussianBlur in="noise" stdDeviation="3" result="soft" />
         <feDisplacementMap in="SourceGraphic" in2="soft" scale="34" xChannelSelector="R" yChannelSelector="G" />
       </filter>
-      {/* Frosted variant for bars and buttons that sit over text: same lens, plus a soft blur */}
-      <filter id="liquid-frost" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="11" result="noise" />
-        <feGaussianBlur in="noise" stdDeviation="3" result="soft" />
-        <feDisplacementMap in="SourceGraphic" in2="soft" scale="28" xChannelSelector="R" yChannelSelector="G" result="bent" />
-        <feGaussianBlur in="bent" stdDeviation="9" edgeMode="duplicate" />
-      </filter>
     </svg>
   )
 }

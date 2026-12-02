@@ -335,7 +335,11 @@ html.dark {
   }
 
   html.lg-refract .liquid { backdrop-filter: url(#liquid-refract) blur(2px) saturate(185%); }
-  html.lg-refract .liquid-strong { backdrop-filter: url(#liquid-frost) saturate(185%); }
+  /* Bars and buttons that sit over text stay frosted so labels remain readable */
+  html.lg-refract .liquid-strong {
+    -webkit-backdrop-filter: blur(18px) saturate(185%);
+    backdrop-filter: blur(18px) saturate(185%);
+  }
 
   /* The rim: a gradient hairline, brightest where the light catches it */
   .liquid::before {
