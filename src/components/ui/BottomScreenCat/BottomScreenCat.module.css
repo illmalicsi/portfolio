@@ -1,4 +1,4 @@
-/* ── BottomScreenCat.module.css ──────────────────────────────────────────
+﻿/* ── BottomScreenCat.module.css ──────────────────────────────────────────
    Swiss Dossier Ambient Companion Cat Container Styles
    Tokens: --bg, --text, --vermilion, --hairline, --text-muted
    ───────────────────────────────────────────────────────────────────────── */
@@ -129,7 +129,7 @@
 }
 
 .editorialText {
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
   font-size: 0.75rem; /* 12px / 0.75rem */
   line-height: 1;
   letter-spacing: 0.03em;
@@ -163,7 +163,7 @@
   top: -12px;
   right: 6px;
   pointer-events: none;
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
   font-weight: 500;
   color: var(--text-muted);
   opacity: 0.75;
@@ -230,3 +230,6 @@
     opacity: 0.7;
   }
 }
+
+
+

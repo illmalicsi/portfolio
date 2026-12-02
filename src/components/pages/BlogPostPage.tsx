@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { motion as Motion } from 'framer-motion'
 import {
-  FiArrowLeft,
+  FiChevronLeft,
   FiClock,
   FiCalendar,
   FiMapPin,
-  FiCheckCircle,
-  FiShare2,
+  FiShare,
   FiAward,
 } from 'react-icons/fi'
 import { soundFx } from '../../utils/sound'
-import { SHARED_SPRING } from '../../config/motion'
+import { prefersReducedMotion } from '../../config/motion'
+
+const PUSH_SPRING = { type: 'spring', stiffness: 300, damping: 34, mass: 0.9 } as const
 import type { HackathonBlogPost } from '../../data/hackathonBlogData'
 import logoImg from '../../assets/logo.jpg'
 
@@ -27,7 +28,9 @@ export default function BlogPostPage({
 }: BlogPostPageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [readProgress, setReadProgress] = useState(0)
+  const [scrolled, setScrolled] = useState(false)
   const [copied, setCopied] = useState(false)
+  const reduced = prefersReducedMotion()
 
   // Scroll container to top on mount
   useEffect(() => {
@@ -43,6 +46,7 @@ export default function BlogPostPage({
     if (!el) return
 
     const handleScroll = () => {
+      setScrolled(el.scrollTop > 180)
       const scrollable = el.scrollHeight - el.clientHeight
       if (scrollable > 0) {
         setReadProgress(Math.min(1, Math.max(0, el.scrollTop / scrollable)))
@@ -92,222 +96,195 @@ export default function BlogPostPage({
   }
 
   return (
-    <div
+    <Motion.div
+      initial={reduced ? { opacity: 0 } : { x: '100%' }}
+      animate={reduced ? { opacity: 1 } : { x: 0 }}
+      exit={reduced ? { opacity: 0 } : { x: '100%' }}
+      transition={reduced ? { duration: 0.2 } : PUSH_SPRING}
       ref={containerRef}
       data-lenis-prevent="true"
       tabIndex={-1}
-      className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain outline-none bg-[var(--bg)] text-[var(--text)] selection:bg-[var(--vermilion)] selection:text-white"
+      className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-[var(--surface)] text-[var(--text)] shadow-[-24px_0_60px_-24px_rgba(0,0,0,0.45)] outline-none"
       style={{ WebkitOverflowScrolling: 'touch' }}
     >
-      {/* ── Thin Reading-Progress Line at Top of Reader ── */}
-      <div className="fixed top-0 left-0 right-0 z-[110] h-[2px] bg-transparent pointer-events-none">
+      {/* iOS navigation bar: the title fades in once the large title scrolls away */}
+      {/* iOS 26 navigation: floating glass buttons over a soft scroll-edge fade */}
+      <header className="sticky top-0 z-50 w-full">
         <div
-          className="h-full bg-[var(--vermilion)] origin-left transition-all duration-75"
-          style={{ transform: `scaleX(${readProgress})` }}
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-[linear-gradient(to_bottom,var(--surface)_55%,transparent)] transition-opacity duration-300 ${
+            scrolled ? 'opacity-100' : 'opacity-0'
+          }`}
         />
-      </div>
-
-      {/* ── Minimalist Top Navigation ── */}
-      <header className="sticky top-0 z-50 w-full border-b border-hairline bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] backdrop-blur-md px-4 sm:px-8 py-3">
-        <div className="mx-auto flex max-w-2xl items-center justify-between">
+        <div className="relative mx-auto grid h-16 max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 sm:px-6">
           <button
             type="button"
+            aria-label="Back"
             onClick={() => {
               soundFx.playClick()
               onBack()
             }}
-            className="group flex items-center gap-2 font-mono text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+            className="liquid liquid-strong group grid h-11 w-11 cursor-pointer place-items-center justify-self-start rounded-full text-[var(--text)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-110"
           >
-            <FiArrowLeft className="transition-transform group-hover:-translate-x-1" size={13} />
-            <span>Back</span>
+            <FiChevronLeft className="-ml-0.5 transition-transform duration-300 group-hover:-translate-x-0.5" size={24} />
           </button>
 
-          <div className="flex items-center gap-2.5 font-mono text-xs text-[var(--text-muted)]">
-            <div className="relative h-5 w-5 overflow-hidden rounded border border-hairline">
-              <img src={logoImg} alt="Ivan Louie Logo" className="h-full w-full object-cover" />
-            </div>
-            <span className="font-semibold text-[var(--text)]">Blog</span>
-          </div>
+          <span
+            className={`max-w-[46vw] truncate text-[0.95rem] font-semibold transition-all duration-300 sm:max-w-md ${
+              scrolled ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
+            }`}
+            aria-hidden={!scrolled}
+          >
+            {post.title}
+          </span>
 
           <button
             type="button"
             onClick={handleShare}
-            className="flex items-center gap-1.5 rounded-full border border-hairline px-3 py-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text)] transition cursor-pointer"
+            className="liquid liquid-strong flex h-11 min-w-11 cursor-pointer items-center justify-center justify-self-end rounded-full px-3 text-[0.9rem] font-medium text-[var(--text)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-110"
             title="Copy article link"
           >
-            <FiShare2 size={11} />
-            <span>{copied ? 'Copied' : 'Share'}</span>
+            {copied ? 'Copied' : <FiShare size={18} aria-label="Share" />}
           </button>
         </div>
       </header>
 
-      {/* ── Article Content Container ── */}
-      <main className="mx-auto max-w-2xl px-4 sm:px-8 py-10 sm:py-16">
-        
-        {/* Article Header Metadata */}
-        <div>
-          {/* Metadata Badges */}
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-muted)] mb-5">
-            <span className="inline-flex items-center gap-1 text-[var(--vermilion)] font-semibold">
+      {/* Reading progress along the top edge */}
+      <div className="pointer-events-none fixed top-0 right-0 left-0 z-[60] h-[2px]">
+        <div className="h-full origin-left bg-[var(--accent)] transition-transform duration-75" style={{ transform: `scaleX(${readProgress})` }} />
+      </div>
+
+      <main className="mx-auto max-w-5xl px-4 pb-24 pt-12 sm:px-8 sm:pt-20">
+        {/* Title block */}
+        <div className="mx-auto max-w-3xl">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="plate inline-flex items-center gap-1.5 px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-[0.08em]">
               <FiAward size={12} /> {post.timeBadge}
             </span>
-            <span>/</span>
-            <span className="flex items-center gap-1">
+            <span className="text-eyebrow flex items-center gap-1.5">
               <FiCalendar size={12} /> {post.date}
             </span>
-            <span>/</span>
-            <span className="flex items-center gap-1">
+            <span className="text-eyebrow flex items-center gap-1.5">
               <FiClock size={12} /> {post.readTime}
             </span>
           </div>
 
-          {/* Cinematic Title Scaling Up via Shared layoutId */}
-          <Motion.h1
-            layoutId="hackathon-story-title"
-            transition={SHARED_SPRING}
-            className="text-[clamp(1.4rem,2.4vw,1.85rem)] font-medium text-[var(--text)] tracking-tight leading-[1.2]"
-          >
+          <h1 className="text-display mt-6">
             {post.title}
-          </Motion.h1>
+          </h1>
 
-          {/* Subtitle */}
-          <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed">
-            {post.subtitle}
-          </p>
+          <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-[var(--text-muted)]">{post.subtitle}</p>
 
-          {/* Author Folio */}
-          <div className="mt-6 flex items-center justify-between gap-4 pt-4 border-t border-hairline font-mono text-xs text-[var(--text-muted)]">
+          <div className="text-eyebrow mt-8 flex items-center justify-between gap-4 border-t border-hairline pt-4">
             <div className="flex items-center gap-3">
-              <div className="relative h-7 w-7 overflow-hidden rounded border border-hairline">
-                <img src={logoImg} alt="Ivan Louie" className="h-full w-full object-cover" />
+              <div className="relative h-8 w-8 overflow-hidden rounded-md border border-hairline">
+                <img src={logoImg} alt="" className="h-full w-full object-cover" />
               </div>
-              <div>
-                <p className="font-semibold text-[var(--text)]">{post.author.name}</p>
-                <p className="text-[10px]">{post.author.affiliation}</p>
+              <div className="normal-case tracking-normal">
+                <p className="text-sm font-semibold text-[var(--text)]">{post.author.name}</p>
+                <p className="text-xs text-[var(--text-muted)]">{post.author.affiliation}</p>
               </div>
             </div>
-
-            <div className="hidden sm:flex items-center gap-1">
-              <FiMapPin size={11} />
-              <span>DAVAO CITY, PH</span>
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <FiMapPin size={12} />
+              <span>Davao City, PH</span>
             </div>
           </div>
-
-          {/* Key Stat Counters */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 border-y border-hairline py-4">
-            {post.stats.map((stat) => (
-              <div key={stat.label} className="text-center">
-                <p className="text-base text-[var(--text)]">
-                  {stat.value}
-                </p>
-                <p className="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-0.5">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
 
-        {/* Hero Photo Banner */}
-        <div className="my-10 overflow-hidden rounded-xl border border-hairline bg-[var(--bg)]">
-          <img
-            src={post.heroImage}
-            alt={post.title}
-            className="w-full max-h-[460px] object-cover object-center"
-          />
-          <div className="p-3 border-t border-hairline text-center">
-            <p className="text-[11px] font-mono text-[var(--text-muted)]">
-              {post.heroCaption}
-            </p>
-          </div>
-        </div>
+        {/* Mounted hero photograph */}
+        <figure className="mx-auto my-12 max-w-4xl">
+          <img src={post.heroImage} alt={post.title} className="max-h-[520px] w-full rounded-2xl object-cover object-center" />
+          <figcaption className="mt-3 text-[0.85rem] text-[var(--text-muted)]">{post.heroCaption}</figcaption>
+        </figure>
 
-        {/* Article Lead Quote with Instrument Serif italic */}
-        <div className="my-8 border-l-2 border-[var(--vermilion)] pl-5 py-2">
-          <p className="font-serif-italic text-lg text-[var(--text)] leading-relaxed">
-            &ldquo;{post.excerpt}&rdquo;
-          </p>
-        </div>
+        {/* Ledger of the numbers */}
+        <dl className="mx-auto grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline bg-[var(--hairline)] sm:grid-cols-4">
+          {post.stats.map((stat) => (
+            <div key={stat.label} className="bg-[var(--bg)] px-4 py-3">
+              <dt className="text-eyebrow text-[0.68rem]">{stat.label}</dt>
+              <dd className="mt-1 font-display text-xl">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
 
-        {/* Structured Chronological Chapters */}
-        <article className="space-y-14 text-[15px] text-[var(--text)] leading-relaxed font-body">
+        {/* Lead */}
+        <p className="font-display mx-auto mt-14 max-w-3xl text-[clamp(1.3rem,2.4vw,1.75rem)] leading-snug text-balance">
+          <span className="emph" aria-hidden>&ldquo;</span>
+          {post.excerpt}
+          <span className="emph" aria-hidden>&rdquo;</span>
+        </p>
+
+        {/* Chapters */}
+        <article className="mx-auto mt-16 max-w-3xl">
           {post.chapters.map((chapter) => (
-            <section key={chapter.number} className="space-y-4 pt-6 border-t border-hairline">
-              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 font-mono text-xs text-[var(--text-muted)]">
-                <span>CHAPTER {chapter.number}</span>
-                <span>{chapter.timing}</span>
+            <section key={chapter.number} className="grid gap-4 border-t border-hairline py-12 md:grid-cols-[7rem_1fr] md:gap-10">
+              <div className="md:sticky md:top-24 md:self-start">
+                <span className="font-display block text-5xl leading-none text-[var(--accent)]">{chapter.number}</span>
+                <span className="text-eyebrow mt-3 block text-[0.7rem]">{chapter.timing}</span>
               </div>
 
-              <h2 className="text-lg font-medium tracking-tight text-[var(--text)]">
-                {chapter.title}
-              </h2>
+              <div>
+                <h2 className="font-display text-2xl leading-tight sm:text-3xl">{chapter.title}</h2>
 
-              <div className="space-y-4 text-[15px] leading-[1.75] text-[var(--text-muted)] max-w-[65ch]">
-                {chapter.paragraphs.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
+                <div className="mt-5 max-w-[65ch] space-y-5 text-[1.0625rem] leading-[1.8] text-[var(--text-muted)]">
+                  {chapter.paragraphs.map((para, idx) => (
+                    <p key={idx}>{para}</p>
+                  ))}
+                </div>
+
+                {chapter.image && (
+                  <figure className="my-8">
+                    <img src={chapter.image} alt={chapter.title} className="max-h-[400px] w-full rounded-xl object-cover object-center" />
+                    {chapter.imageCaption && (
+                      <figcaption className="mt-2.5 text-[0.85rem] text-[var(--text-muted)]">{chapter.imageCaption}</figcaption>
+                    )}
+                  </figure>
+                )}
+
+                {chapter.keyHighlight && (
+                  <p className="note mt-6 px-4 py-3 text-[0.85rem] leading-relaxed">
+                    <span className="mr-2 font-bold uppercase tracking-[0.08em]">Noted:</span>
+                    {chapter.keyHighlight}
+                  </p>
+                )}
               </div>
-
-              {chapter.image && (
-                <div className="my-6 overflow-hidden rounded-xl border border-hairline bg-[var(--bg)]">
-                  <img
-                    src={chapter.image}
-                    alt={chapter.title}
-                    className="w-full max-h-[380px] object-cover object-center"
-                  />
-                  {chapter.imageCaption && (
-                    <div className="p-2.5 border-t border-hairline text-center">
-                      <p className="text-[11px] font-mono text-[var(--text-muted)]">
-                        {chapter.imageCaption}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {chapter.keyHighlight && (
-                <div className="rounded-xl border border-hairline p-4 text-xs font-mono text-[var(--text-muted)]">
-                  <span className="text-[var(--vermilion)] mr-2">✦</span>
-                  {chapter.keyHighlight}
-                </div>
-              )}
             </section>
           ))}
 
-          {/* Key Engineering Takeaway Box */}
-          <section className="rounded-xl border border-hairline p-6 space-y-2 bg-[var(--accent-soft)]">
-            <h2 className="text-sm font-medium text-[var(--text)] flex items-center gap-2">
-              <FiCheckCircle size={15} className="text-[var(--vermilion)]" /> Core Engineering Takeaway
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--text-muted)] font-body">
-              {post.keyTakeaway}
-            </p>
+          {/* Takeaway */}
+          <section className="mt-4 rounded-2xl bg-[var(--accent-soft)] p-6 sm:p-8">
+            <h2 className="font-display text-2xl">Core engineering takeaway</h2>
+            <p className="mt-3 max-w-[60ch] text-base leading-relaxed">{post.keyTakeaway}</p>
           </section>
 
-          {/* Quote Callout Banner */}
-          <div className="rounded-xl border border-hairline p-6 text-center">
-            <blockquote className="font-serif-italic text-lg text-[var(--text)]">
+          {/* Quote */}
+          <figure className="mt-14 text-center">
+            <blockquote className="font-display text-[clamp(1.3rem,2.4vw,1.75rem)] leading-snug text-balance">
               &ldquo;{post.quote.text}&rdquo;
             </blockquote>
-            <p className="font-mono text-xs text-[var(--text-muted)] mt-2">
-              {post.quote.attribution}
-            </p>
-          </div>
+            <figcaption className="text-eyebrow mt-4">{post.quote.attribution}</figcaption>
+          </figure>
 
-          {/* Tags */}
-          <div className="flex flex-wrap gap-2 pt-4">
+          <ul className="mt-12 flex flex-wrap justify-center gap-2 border-t border-hairline pt-8">
             {post.tags.map((tag) => (
-              <span
-                key={tag}
-                className="chip"
-              >
+              <li key={tag} className="chip">
                 #{tag}
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </article>
-
       </main>
-    </div>
+    </Motion.div>
   )
 }
+
+
+
+
+
+
+
+
+
+

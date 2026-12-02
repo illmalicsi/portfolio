@@ -1,3 +1,4 @@
+﻿import { FiCloud } from 'react-icons/fi'
 import portraitImg from '../../assets/me-portrait.png'
 import { aboutData, personalInfo, skillCategories, skillsList } from '../../data/portfolioData'
 import me1 from '../../assets/me1.jpeg'
@@ -28,116 +29,104 @@ export default function About() {
     <section id="about" className="section">
       <div className="container-page">
         <SectionHeader
-          index="01"
-          label="About"
-          title={
+          title="About"
+          subtitle={
             <>
-              A developer who cares about the <span className="font-serif-italic text-[var(--accent)]">details</span>{' '}
-              users never notice.
+              A developer who cares about the <span className="emph">details</span> users never notice.
             </>
           }
         />
 
-        <div className="grid gap-12 md:grid-cols-12 md:gap-10">
-          <Reveal className="md:col-span-4">
-            <figure className="md:sticky md:top-24">
-              <div className="relative overflow-hidden rounded-2xl border border-hairline bg-[var(--bg-subtle)]">
-                <img
-                  src={portraitImg}
-                  alt={`Portrait of ${personalInfo.name}`}
-                  loading="lazy"
-                  className="aspect-[4/5] w-full object-cover object-top"
-                />
-                <span className="absolute left-3 top-3 rounded-full bg-[var(--bg)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider">
-                  Est. 2021
+        <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+          <Reveal className="lg:col-span-5">
+            <figure className="ios-group lg:sticky lg:top-24">
+              <img src={portraitImg} alt={`Portrait of ${personalInfo.name}`} loading="lazy" className="aspect-[4/5] w-full object-cover object-top" />
+              <figcaption className="flex items-center gap-3 px-5 py-4">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{personalInfo.name}</span>
+                  <span className="block text-[0.875rem] text-[var(--text-muted)]">{personalInfo.location}</span>
                 </span>
-              </div>
-              <figcaption className="mt-3 flex items-center justify-between text-[13px]">
-                <span>{personalInfo.name}</span>
-                <span className="font-mono text-xs text-[var(--text-muted)]">7.07° N, 125.61° E</span>
+                <span className="chip">7.07&deg; N, 125.61&deg; E</span>
               </figcaption>
             </figure>
           </Reveal>
 
-          <div className="md:col-span-8 md:pl-6">
+          <div className="flex flex-col gap-6 lg:col-span-7">
             <Reveal>
-              <p className="text-base leading-relaxed md:text-[17px]">{aboutData.intro}</p>
-            </Reveal>
-            <Reveal delay={0.08}>
-              <p className="mt-6 max-w-[56ch] text-[15px] leading-relaxed text-[var(--text-muted)]">{aboutData.philosophy}</p>
+              <div className="ios-group p-5 sm:p-6">
+                <p className="text-[1.08rem] leading-relaxed">{aboutData.intro}</p>
+                <p className="mt-4 leading-relaxed text-[var(--text-muted)]">{aboutData.philosophy}</p>
+              </div>
             </Reveal>
 
-            {/* Principles */}
-            <ol className="mt-14 grid gap-px overflow-hidden border-y border-hairline sm:grid-cols-3">
-              {aboutData.principles.map((p, i) => {
-                const Icon = p.icon
-                return (
-                  <Reveal
-                    as="li"
-                    key={p.title}
-                    delay={0.06 * i}
-                    className="group relative py-6 sm:px-5 sm:first:pl-0 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-[var(--hairline)] max-sm:[&:not(:first-child)]:border-t max-sm:[&:not(:first-child)]:border-[var(--hairline)]"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-[var(--accent)]">0{i + 1}</span>
-                      <Icon size={16} className="text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent)]" />
-                    </div>
-                    <h3 className="mt-8 text-[15px] font-medium tracking-tight">{p.title}</h3>
-                    <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-muted)]">{p.desc}</p>
-                  </Reveal>
-                )
-              })}
-            </ol>
+            <Reveal delay={0.05}>
+              <ul className="ios-group ios-sep [--sep-inset:4.15rem]">
+                <li className="ios-row">
+                  <span className="ios-tile">
+                    <FiCloud />
+                  </span>
+                  <span className="flex-1 font-medium">Heading toward</span>
+                  <span className="font-semibold text-[var(--accent)]">Cloud Architect</span>
+                </li>
+                {aboutData.principles.map((p) => {
+                  const Icon = p.icon
+                  return (
+                    <li key={p.title} className="ios-row items-start">
+                      <span className="ios-tile mt-0.5">
+                        <Icon />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{p.title}</span>
+                        <span className="mt-0.5 block text-[0.9rem] leading-relaxed text-[var(--text-muted)]">{p.desc}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Reveal>
 
-            {/* Stats */}
-            <dl className="mt-14 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
-              {aboutData.stats.map((s, i) => (
-                <Reveal key={s.label} delay={0.05 * i}>
-                  <dd className="text-3xl font-medium tracking-tight md:text-4xl">{s.value}</dd>
-                  <dt className="mt-3 border-t border-hairline pt-2 text-eyebrow">{s.label}</dt>
-                  <dd className="mt-1.5 text-xs leading-snug text-[var(--text-muted)]">{s.sub}</dd>
-                </Reveal>
-              ))}
-            </dl>
+            <Reveal delay={0.1}>
+              <p className="ios-header">By the numbers</p>
+              <dl className="ios-group ios-sep">
+                {aboutData.stats.map((s) => (
+                  <div key={s.label} className="ios-row">
+                    <dt className="min-w-0 flex-1">
+                      <span className="block">{s.label}</span>
+                      <span className="block text-[0.82rem] text-[var(--text-muted)]">{s.sub}</span>
+                    </dt>
+                    <dd className="shrink-0 text-lg font-semibold tabular-nums">{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Reveal>
           </div>
         </div>
 
         {/* Campus life */}
-        <div className="mt-24">
-          <Reveal className="mb-6 flex items-baseline justify-between gap-4">
-            <h3 className="text-eyebrow text-[var(--text)]">Life at Ateneo</h3>
-            <span className="font-mono text-[11px] text-[var(--text-subtle)]">Drag or swipe · click to enlarge</span>
+        <div className="mt-16 md:mt-20">
+          <Reveal className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 className="text-[1.5rem] font-bold tracking-[-0.025em]">Life at Ateneo</h3>
+            <span className="text-[0.85rem] text-[var(--text-muted)]">Drag or swipe. Click to enlarge.</span>
           </Reveal>
           <PhotoGallery photos={campusPhotos} />
         </div>
 
         {/* Toolkit */}
-        <div className="mt-24">
-          <Reveal className="mb-6 flex items-baseline justify-between gap-4">
-            <h3 className="text-eyebrow text-[var(--text)]">Toolkit</h3>
-            <span className="font-mono text-[11px] text-[var(--text-subtle)]">Hover a tool for how I use it</span>
+        <div className="mt-16 md:mt-20">
+          <Reveal className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 className="text-[1.5rem] font-bold tracking-[-0.025em]">Toolkit</h3>
+            <span className="text-[0.85rem] text-[var(--text-muted)]">Hover a tool for how I use it.</span>
           </Reveal>
-          <div className="border-t border-hairline">
+          <div className="grid gap-6 md:grid-cols-2">
             {skillGroups.map((g, i) => (
-              <Reveal
-                key={g.id}
-                delay={0.04 * i}
-                className="grid gap-4 border-b border-hairline py-6 md:grid-cols-12 md:items-center"
-              >
-                <span className="flex items-baseline gap-3 text-sm md:col-span-3">
-                  <span className="font-mono text-xs text-[var(--text-subtle)]">{String(i + 1).padStart(2, '0')}</span>
-                  {g.label}
-                </span>
-                <ul className="flex flex-wrap gap-2 md:col-span-9">
+              <Reveal key={g.id} delay={0.04 * i}>
+                <p className="ios-header">{g.label}</p>
+                <ul className="ios-group flex flex-wrap gap-2 p-4">
                   {g.skills.map((s) => {
                     const Icon = s.icon
                     return (
-                      <li
-                        key={s.name}
-                        title={s.focus}
-                        className="group inline-flex items-center gap-2 rounded-full border border-hairline px-3 py-1 text-[13px] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
-                      >
-                        <Icon size={14} className="text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent)]" />
+                      <li key={s.name} title={s.focus} className="chip">
+                        <Icon size={13} aria-hidden />
                         {s.name}
                       </li>
                     )
@@ -151,3 +140,4 @@ export default function About() {
     </section>
   )
 }
+

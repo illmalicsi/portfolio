@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react'
+﻿import React, { useState, useMemo, useRef, useEffect } from 'react'
+import { motion as Motion } from 'framer-motion'
 import { FiGithub, FiExternalLink } from 'react-icons/fi'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -282,7 +283,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
   // Accent ramp for contribution density
   const getCellClasses = (level: number) => {
     if (level === 0) {
-      return isLight ? 'bg-black/[0.05] border-black/[0.04]' : 'bg-white/[0.05] border-white/[0.04]'
+      return isLight ? 'bg-black/[0.06] border-transparent' : 'bg-white/[0.08] border-transparent'
     }
     const ramp = [
       '',
@@ -323,11 +324,10 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
     <section ref={sectionRef} id="contributions" className="section select-none">
       <div className="container-page">
         <SectionHeader
-          index="05"
-          label="Activity"
-          title={
+          title="Activity"
+          subtitle={
             <>
-              <span className="text-[var(--accent)]">{yearTotals[selectedYear]}</span> contributions in {selectedYear}.
+              <span className="emph">{yearTotals[selectedYear]}</span> contributions in {selectedYear}.
             </>
           }
           aside={
@@ -336,7 +336,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
               target="_blank"
               rel="noreferrer"
               onClick={() => soundFx.playClick()}
-              className="group inline-flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+              className="group inline-flex items-center gap-2 text-eyebrow hover:text-[var(--text)] transition-colors cursor-pointer"
             >
               <FiGithub size={13} />
               <span>@{GITHUB_USERNAME}</span>
@@ -345,19 +345,43 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
           }
         />
 
-        {/* Heatmap & Year Switcher */}
-        <div className="flex flex-col lg:flex-row gap-6 items-start">
-          
+        {/* Year switcher: an iOS segmented control */}
+        <div className="mb-4 flex justify-start md:justify-end">
+          <div className="segmented" role="tablist" aria-label="Year">
+            {years.map((yr) => {
+              const isActive = selectedYear === yr
+              return (
+                <button
+                  key={yr}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    soundFx.playClick()
+                    setSelectedYear(yr)
+                  }}
+                >
+                  {isActive && (
+                    <Motion.span layoutId="year-thumb" className="thumb" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                  )}
+                  {yr}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div>
           {/* Calendar Heatmap Container */}
           <div
             ref={gridContainerRef}
-            className="w-full flex-1 border border-hairline rounded-2xl p-5 sm:p-6 overflow-hidden"
+            className="ios-group w-full overflow-hidden p-5 sm:p-7"
           >
             <div className="overflow-x-auto scrollbar-none pb-2">
               <div className="inline-block min-w-full">
                 
                 {/* Month Headers */}
-                <div className="flex text-[10px] font-mono text-[var(--text-muted)] pl-7 pb-2 select-none h-5">
+                <div className="flex text-[11px] font-mono text-[var(--text-muted)] pl-7 pb-2 select-none h-5">
                   {monthLabels.map((m, idx) => (
                     <div
                       key={`${m.label}-${idx}`}
@@ -374,7 +398,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
 
                 {/* Grid */}
                 <div className="flex gap-2">
-                  <div className="flex flex-col justify-between py-1 text-[9px] font-mono text-[var(--text-muted)] select-none w-6 text-right pr-2">
+                  <div className="flex flex-col justify-between py-1 text-[11px] font-mono text-[var(--text-muted)] select-none w-8 text-right pr-2">
                     <span>Mon</span>
                     <span>Wed</span>
                     <span>Fri</span>
@@ -398,7 +422,7 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
                               key={day.date}
                               onMouseEnter={(e) => handleCellHover(e, day)}
                               onMouseLeave={() => setHoveredDay(null)}
-                              className={`contrib-cell h-[10.5px] w-[10.5px] sm:h-[11px] sm:w-[11px] rounded-[2px] border transition-transform duration-150 hover:scale-135 cursor-pointer will-change-transform ${getCellClasses(
+                              className={`contrib-cell h-[10.5px] w-[10.5px] sm:h-[11px] sm:w-[11px] rounded-[3px] border transition-transform duration-150 hover:scale-135 cursor-pointer will-change-transform ${getCellClasses(
                                 day.level
                               )}`}
                             />
@@ -432,37 +456,12 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
 
           </div>
 
-          {/* Clean Year Tabs */}
-          <div className="w-full lg:w-28 flex flex-row lg:flex-col gap-1.5 shrink-0">
-            {years.map((yr) => {
-              const isActive = selectedYear === yr
-              return (
-                <button
-                  key={yr}
-                  type="button"
-                  onClick={() => {
-                    soundFx.playClick()
-                    setSelectedYear(yr)
-                  }}
-                  className={`py-2 px-3 rounded-lg text-xs font-mono text-left transition cursor-pointer border flex items-center justify-between ${
-                    isActive
-                      ? 'border-[var(--text)] bg-[var(--text)]/[0.04] text-[var(--text)] font-semibold'
-                      : 'border-hairline text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text)]'
-                  }`}
-                >
-                  <span>{yr}</span>
-                  {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[var(--vermilion)]" />}
-                </button>
-              )
-            })}
-          </div>
-
         </div>
 
         {/* Hover Tooltip */}
         {hoveredDay && tooltipPos && (
           <div
-            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-lg border border-hairline bg-[var(--bg)] px-3 py-1.5 text-[11px] font-mono text-[var(--text)] shadow-xl"
+            className="liquid liquid-strong pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full rounded-xl px-3 py-2 text-[12px] text-[var(--text)]"
             style={{
               left: `${tooltipPos.x}px`,
               top: `${tooltipPos.y}px`,
@@ -483,3 +482,14 @@ export default function GithubContributions({ theme = 'light' }: GithubContribut
     </section>
   )
 }
+
+
+
+
+
+
+
+
+
+
+

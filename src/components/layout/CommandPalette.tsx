@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+﻿import { useState, useEffect, useRef } from 'react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import {
   FiSearch,
@@ -131,7 +131,7 @@ export default function CommandPalette({
       id: 'action-copy',
       label: copied ? 'Email Copied to Clipboard!' : `Copy Email (${personalInfo.email})`,
       shortcut: 'C',
-      icon: copied ? <FiCheck size={15} className="text-emerald-400" /> : <FiCopy size={15} />,
+      icon: copied ? <FiCheck size={15} className="text-[var(--verdigris)]" /> : <FiCopy size={15} />,
       category: 'Actions',
       action: copyEmail,
     },
@@ -239,11 +239,11 @@ export default function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -10 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-hairline bg-white dark:bg-[#0c0c0e] shadow-2xl"
+            className="relative w-full max-w-lg overflow-hidden rounded-md border border-hairline bg-[var(--surface)] shadow-2xl"
           >
             {/* Search Input Bar */}
             <div className="flex items-center gap-3 border-b border-hairline px-4 py-3.5">
-              <FiSearch className="text-zinc-400 dark:text-zinc-500" size={17} />
+              <FiSearch className="text-[var(--text-subtle)]" size={17} />
               <input
                 ref={inputRef}
                 type="text"
@@ -253,12 +253,12 @@ export default function CommandPalette({
                   setSelectedIndex(0)
                 }}
                 placeholder="Type a command or search..."
-                className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
+                className="w-full bg-transparent text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded p-1 text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                className="rounded p-1 text-[var(--text-subtle)] hover:text-[var(--text)] cursor-pointer"
                 title="Close"
               >
                 <FiX size={15} />
@@ -268,7 +268,7 @@ export default function CommandPalette({
             {/* Command List */}
             <div className="max-h-80 overflow-y-auto p-2">
               {filteredItems.length === 0 ? (
-                <div className="py-8 text-center text-xs font-mono text-zinc-400 dark:text-zinc-500">
+                <div className="py-8 text-center text-xs font-mono text-[var(--text-subtle)]">
                   No commands matching &quot;{query}&quot;
                 </div>
               ) : (
@@ -286,19 +286,19 @@ export default function CommandPalette({
                         }}
                         className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-black/[0.06] text-zinc-900 dark:bg-white/[0.08] dark:text-white'
-                            : 'text-zinc-600 hover:bg-black/[0.03] hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-200'
+                            ? 'bg-[var(--accent-soft)] text-[var(--text)]'
+                            : 'text-[var(--text-muted)] hover:bg-[var(--hairline-faint)] hover:text-[var(--text)]'
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <span className={isSelected ? 'text-zinc-900 dark:text-white' : 'text-zinc-400 dark:text-zinc-500'}>
+                          <span className={isSelected ? 'text-[var(--accent)]' : 'text-[var(--text-subtle)]'}>
                             {item.icon}
                           </span>
                           <span className="font-mono">{item.label}</span>
                         </div>
 
                         {item.shortcut && (
-                          <kbd className="rounded border border-black/[0.08] dark:border-white/[0.1] bg-black/[0.03] dark:bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:text-zinc-400">
+                          <kbd className="rounded border border-hairline bg-[var(--hairline-faint)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
                             {item.shortcut}
                           </kbd>
                         )}
@@ -310,7 +310,7 @@ export default function CommandPalette({
             </div>
 
             {/* Footer Hints */}
-            <div className="flex items-center justify-between border-t border-hairline px-4 py-2 text-[11px] font-mono text-zinc-400 dark:text-zinc-500">
+            <div className="flex items-center justify-between border-t border-hairline px-4 py-2 text-[11px] font-mono text-[var(--text-subtle)]">
               <div className="flex items-center gap-3">
                 <span>↑↓ Navigate</span>
                 <span>↵ Select</span>
@@ -323,3 +323,5 @@ export default function CommandPalette({
     </AnimatePresence>
   )
 }
+
+

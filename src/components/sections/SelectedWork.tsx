@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
-import { FiArrowUpRight } from 'react-icons/fi'
+﻿import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { FiChevronRight } from 'react-icons/fi'
 import { projects } from '../../data/portfolioData'
 import { useInView } from '../../hooks/useInView'
 import { soundFx } from '../../utils/sound'
@@ -24,13 +24,24 @@ export default function SelectedWork() {
     <section id="projects" className="section">
       <div className="container-page">
         <SectionHeader
-          index="02"
-          label="Selected work"
-          title="Products, experiments and tools I've designed and shipped."
-          aside={<span className="font-mono text-xs text-[var(--text-muted)]">{String(projects.length).padStart(2, '0')} projects</span>}
+          title="Work"
+          subtitle={
+            <>
+              Products, experiments and tools I&rsquo;ve <span className="emph">built.</span>
+            </>
+          }
+          aside={
+            <span>
+              {projects.length} projects{canHover ? '. Hover one for a preview.' : '. Tap one to open it.'}
+            </span>
+          }
         />
 
-        <ul ref={listRef} className="border-t border-hairline" onMouseLeave={() => setHovered(null)}>
+        <ul
+          ref={listRef}
+          className="ios-group ios-sep [--sep-inset:5.15rem] sm:[--sep-inset:6rem]"
+          onMouseLeave={() => setHovered(null)}
+        >
           {projects.map((project, i) => {
             const dimmed = hovered !== null && hovered !== i
             return (
@@ -48,34 +59,24 @@ export default function SelectedWork() {
                     setHovered(null)
                     setSelected(project)
                   }}
-                  className={`group grid w-full grid-cols-12 items-center gap-4 border-b border-hairline py-5 text-left transition-opacity duration-300 md:py-6 cursor-pointer ${
-                    dimmed ? 'opacity-35' : 'opacity-100'
+                  className={`ios-row ios-row-btn group gap-4 py-3.5 transition-opacity duration-300 sm:gap-5 sm:px-5 sm:py-4 ${
+                    dimmed ? 'opacity-40' : 'opacity-100'
                   }`}
                 >
-                  {!canHover && (
-                    <img
-                      src={project.image}
-                      alt=""
-                      loading="lazy"
-                      className="col-span-12 mb-2 aspect-[16/10] w-full rounded-xl border border-hairline object-cover"
-                    />
-                  )}
-                  <span className="col-span-1 font-mono text-xs text-[var(--text-subtle)]">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="col-span-11 md:col-span-6">
-                    <span className="block text-lg font-medium tracking-tight transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1.5 md:text-xl">
+                  <img
+                    src={project.image}
+                    alt=""
+                    loading="lazy"
+                    className="app-icon h-12 w-12 shrink-0 object-cover transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105 sm:h-14 sm:w-14"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[1.05rem] font-semibold tracking-[-0.015em] transition-colors duration-300 group-hover:text-[var(--accent)] sm:text-[1.2rem]">
                       {project.shortTitle}
                     </span>
-                    <span className="mt-1 block text-[13px] text-[var(--text-muted)] md:hidden">{project.badge}</span>
+                    <span className="block truncate text-[0.9rem] text-[var(--text-muted)]">{project.badge}</span>
                   </span>
-                  <span className="col-span-3 hidden text-[13px] text-[var(--text-muted)] md:block">{project.badge}</span>
-                  <span className="col-span-11 col-start-2 flex items-center justify-between gap-4 md:col-span-2 md:col-start-auto md:justify-end">
-                    <span className="truncate font-mono text-xs text-[var(--text-subtle)] md:hidden">
-                      {project.stack.slice(0, 3).join(' · ')}
-                    </span>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline transition-all duration-300 group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-white">
-                      <FiArrowUpRight size={14} className="transition-transform duration-300 group-hover:rotate-45" />
-                    </span>
-                  </span>
+                  <span className="hidden shrink-0 text-[0.85rem] text-[var(--text-subtle)] md:block">{project.stack.slice(0, 2).join(' · ')}</span>
+                  <FiChevronRight size={20} className="ios-chevron transition-transform duration-300 group-hover:translate-x-0.5" />
                 </button>
               </Reveal>
             )

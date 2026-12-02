@@ -1,26 +1,31 @@
-import type { ReactNode } from 'react'
+﻿import type { ReactNode } from 'react'
 import Reveal from './Reveal'
 
 interface SectionHeaderProps {
-  index: string
-  label: string
   title: ReactNode
+  subtitle?: ReactNode
   aside?: ReactNode
 }
 
-export default function SectionHeader({ index, label, title, aside }: SectionHeaderProps) {
+/** An iOS large title with an optional subtitle and a note aligned to the right. */
+export default function SectionHeader({ title, subtitle, aside }: SectionHeaderProps) {
   return (
-    <div className="mb-10 md:mb-14">
-      <Reveal className="flex items-center justify-between gap-4 border-t border-[var(--text)] pt-3.5">
-        <span className="text-eyebrow flex items-center gap-3 text-[var(--text)]">
-          <span className="text-[var(--accent)]">({index})</span>
-          {label}
-        </span>
-        {aside}
-      </Reveal>
-      <Reveal delay={0.08}>
-        <h2 className="text-section mt-6 max-w-[26ch]">{title}</h2>
-      </Reveal>
+    <div className="mb-7 flex flex-col gap-3 md:mb-9 md:flex-row md:items-end md:justify-between md:gap-10">
+      <div>
+        <Reveal>
+          <h2 className="text-section">{title}</h2>
+        </Reveal>
+        {subtitle && (
+          <Reveal delay={0.08}>
+            <p className="mt-2 max-w-[48ch] text-lg leading-snug text-[var(--text-muted)] md:text-xl">{subtitle}</p>
+          </Reveal>
+        )}
+      </div>
+      {aside && (
+        <Reveal delay={0.14} className="shrink-0 text-[0.95rem] text-[var(--text-muted)]">
+          {aside}
+        </Reveal>
+      )}
     </div>
   )
 }

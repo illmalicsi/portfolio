@@ -1,42 +1,85 @@
+﻿import { useState } from 'react'
+import { AnimatePresence, motion as Motion } from 'framer-motion'
+import { FiBriefcase, FiChevronDown } from 'react-icons/fi'
 import { experience } from '../../data/portfolioData'
+import { soundFx } from '../../utils/sound'
 import Reveal from '../ui/Reveal'
 import SectionHeader from '../ui/SectionHeader'
 
+/** Disclosure rows: tap one to expand it, the way iOS lists reveal detail. */
 export default function Timeline() {
+  const [open, setOpen] = useState<number | null>(0)
+
   return (
     <section id="experience" className="section">
       <div className="container-page">
-        <SectionHeader index="03" label="Experience" title="Where I've been learning, leading and building." />
+        <SectionHeader
+          title="Experience"
+          subtitle={
+            <>
+              Where I&rsquo;ve been learning, leading and <span className="emph">building.</span>
+            </>
+          }
+        />
 
-        <ol className="border-t border-hairline">
-          {experience.map((item, i) => (
-            <Reveal
-              as="li"
-              key={`${item.company}-${item.role}`}
-              delay={0.04 * i}
-              className="group relative grid gap-3 border-b border-hairline py-7 md:grid-cols-12 md:gap-8 md:py-8"
-            >
-              {/* Accent rule that draws in on hover */}
-              <span className="pointer-events-none absolute -top-px left-0 h-px w-full origin-left scale-x-0 bg-[var(--accent)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100" />
-              <div className="flex items-center gap-3 md:col-span-3 md:items-start">
-                <span className="font-mono text-xs text-[var(--text-muted)]">{item.period}</span>
-                {item.period.includes('Present') && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] md:mt-1.5" aria-label="Current" />
-                )}
-              </div>
-              <div className="md:col-span-5">
-                <h3 className="text-base font-medium tracking-tight">{item.role}</h3>
-                <p className="mt-1 text-sm text-[var(--text-muted)]">{item.company}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <span className="chip">{item.type}</span>
-                  <span className="chip">{item.location}</span>
-                </div>
-              </div>
-              <p className="text-[13px] leading-relaxed text-[var(--text-muted)] md:col-span-4 md:pt-1">{item.description}</p>
-            </Reveal>
-          ))}
-        </ol>
+        <ul className="ios-group ios-sep [--sep-inset:4.15rem]">
+          {experience.map((item, i) => {
+            const isOpen = open === i
+            const current = item.period.includes('Present')
+            return (
+              <Reveal as="li" key={`${item.company}-${item.role}`} delay={0.04 * i}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => {
+                    soundFx.playClick()
+                    setOpen(isOpen ? null : i)
+                  }}
+                  className="ios-row ios-row-btn group gap-4"
+                >
+                  <span className="ios-tile">
+                    <FiBriefcase />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold tracking-[-0.01em] sm:text-[1.06rem]">{item.role}</span>
+                    <span className="block truncate text-[0.9rem] text-[var(--text-muted)]">{item.company}</span>
+                  </span>
+                  <span className="hidden shrink-0 items-center gap-1.5 text-[0.85rem] text-[var(--text-muted)] sm:flex">
+                    {current && <span className="h-2 w-2 rounded-full bg-[var(--verdigris)]" aria-label="Current" />}
+                    {item.period}
+                  </span>
+                  <FiChevronDown
+                    size={18}
+                    className={`ios-chevron transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${isOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <Motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pr-5 pb-5 pl-[4.15rem]">
+                        <p className="text-[0.85rem] text-[var(--text-muted)] sm:hidden">{item.period}</p>
+                        <p className="mt-1 max-w-[62ch] text-[0.97rem] leading-relaxed text-[var(--text-muted)]">{item.description}</p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <span className="chip">{item.type}</span>
+                          <span className="chip">{item.location}</span>
+                        </div>
+                      </div>
+                    </Motion.div>
+                  )}
+                </AnimatePresence>
+              </Reveal>
+            )
+          })}
+        </ul>
       </div>
     </section>
   )
 }
+
