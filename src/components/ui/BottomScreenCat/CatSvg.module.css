@@ -1,342 +1,178 @@
-/* ── CatSvg.module.css ──────────────────────────────────────────────────
-   Chibi cream-and-ginger tabby. Fixed "sticker" palette so the cat reads
-   the same on light and dark backgrounds; collar uses the site accent.
-   All animated parts use `transform-box: fill-box` so origins are relative
-   to each part's own bounds.
-   ───────────────────────────────────────────────────────────────────────── */
+/* The site cat: a grey tabby with white socks and an indigo collar. */
 
-.svgCat {
-  --cat-line: #4a3833;
-  --cat-fur: #fff6ea;
-  --cat-fur-shade: #f3e2cc;
-  --cat-belly: #fffdf8;
-  --cat-ginger: #f5a65b;
-  --cat-pink: #ff9fb6;
-  --cat-blush: #ff8fab;
-
-  width: 64px;
-  height: 48px;
-  overflow: visible;
+.cat {
   display: block;
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.06));
+  overflow: visible;
+  --cat-fur-top: #dcd7d2;
+  --cat-fur-hi: #cbc5c0;
+  --cat-fur: #aaa39e;
+  --cat-fur-lo: #8a837e;
+  --cat-shade-hi: #9c958f;
+  --cat-shade-lo: #78716c;
+  --cat-cream-lo: #e9e3dc;
+  --cat-cream-dim: #c9c2bb;
+  --cat-stripe: #7a736e;
+  --cat-ink: #241f1d;
+  --cat-collar-hi: #8f8dff;
+  --cat-collar: #5e5ce6;
+  --cat-collar-lo: #4542c2;
+  --gait: 0.62s;
 }
 
-/* ── Palette ── */
-.fur,
-.furShade {
-  fill: var(--cat-fur);
-  stroke: var(--cat-line);
-  stroke-width: 1.3px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+:global(html.dark) .cat {
+  --cat-fur-top: #e3dfdb;
+  --cat-fur-hi: #d3cdc8;
+  --cat-fur: #b4aea9;
+  --cat-fur-lo: #928b86;
+  --cat-shade-hi: #a39c96;
+  --cat-shade-lo: #7f7873;
+  --cat-collar-hi: #a5a3ff;
+  --cat-collar: #7d7aff;
+  --cat-collar-lo: #5e5ce6;
 }
 
-.furShade {
-  fill: var(--cat-fur-shade);
-}
+.trot { --gait: 0.36s; }
 
-.belly {
-  fill: var(--cat-belly);
-}
+/* - Paints: gradients come from the <defs> inside the SVG - */
+.fur { fill: url(#icat-fur); }
+.head { fill: url(#icat-head); }
+.shade { fill: url(#icat-shade); }
+.cream { fill: url(#icat-cream); }
+.creamShade { fill: url(#icat-cream-shade); }
+.ear { fill: url(#icat-ear); }
+.eye { fill: url(#icat-eye); }
+.nose { fill: url(#icat-nose); }
+.tag { fill: url(#icat-tag); }
+.sheen { fill: url(#icat-sheen); }
+.ao { fill: url(#icat-ao); }
+.blush { fill: url(#icat-blush); }
+.stripe { fill: none; stroke: var(--cat-stripe); stroke-width: 1.9; stroke-linecap: round; opacity: 0.6; }
+.shine { fill: #fff; }
+.line { fill: none; stroke: var(--cat-ink); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.eyeLine { fill: none; stroke: var(--cat-ink); stroke-width: 1.5; stroke-linecap: round; }
+.mouthOpen { fill: #c44c64; }
+.whisker { stroke: var(--cat-ink); stroke-width: 0.5; stroke-linecap: round; opacity: 0.35; }
+.collar { fill: none; stroke: url(#icat-collar); stroke-width: 2.8; stroke-linecap: round; }
+/* Tail: a darker stroke offset down, then the lighter fur on top for a rounded look */
+.tailLo { fill: none; stroke: var(--cat-fur-lo); stroke-width: 6.8; stroke-linecap: round; transform: translateY(0.9px); }
+.tailFill { fill: none; stroke: var(--cat-fur); stroke-width: 6.2; stroke-linecap: round; }
 
-.patch {
-  fill: var(--cat-ginger);
-}
-
-.stripe {
-  fill: none;
-  stroke: var(--cat-ginger);
-  stroke-width: 1.2px;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.earInner {
-  fill: var(--cat-pink);
-}
-
-.line {
-  stroke: var(--cat-line);
-  stroke-width: 1.2px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.whisker {
-  fill: none;
-  stroke: var(--cat-line);
-  stroke-width: 0.7px;
-  stroke-linecap: round;
-  opacity: 0.55;
-  vector-effect: non-scaling-stroke;
-}
-
-.eye {
-  fill: #2a201d;
-}
-
-.shine {
-  fill: #ffffff;
-}
-
-.blush {
-  fill: var(--cat-blush);
-  opacity: 0.55;
-}
-
-.nose {
-  fill: var(--cat-pink);
-  stroke: var(--cat-line);
-  stroke-width: 0.6px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.bean {
-  fill: var(--cat-pink);
-}
-
-.collar {
-  fill: none;
-  stroke: var(--accent, #3a5bff);
-  stroke-width: 2.2px;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.bell {
-  fill: #ffcf4d;
-  stroke: var(--cat-line);
-  stroke-width: 0.8px;
-  vector-effect: non-scaling-stroke;
-}
-
-.bellSlit {
-  stroke: var(--cat-line);
-  stroke-width: 0.6px;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.heart {
-  fill: #ff6f91;
-  stroke: var(--cat-line);
-  stroke-width: 0.8px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+/* - Pose change: a quick settle into the new pose - */
+.poseIn {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: heartFloat 1.4s ease-out infinite;
+  animation: pose-in 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@keyframes heartFloat {
-  0% { transform: translateY(2px) scale(0.4); opacity: 0; }
-  20% { transform: translateY(0) scale(1.1); opacity: 1; }
-  35% { transform: translateY(-1px) scale(0.95); }
-  100% { transform: translateY(-7px) scale(1); opacity: 0; }
+@keyframes pose-in {
+  from { opacity: 0.35; transform: scale(0.97, 0.93); }
+  to { opacity: 1; transform: scale(1, 1); }
 }
 
-.groundLine {
-  stroke: var(--hairline);
-  stroke-width: 1px;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.groundShadow {
-  fill: var(--text);
-  opacity: 0.08;
-  transform-origin: 32px 44px;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.groundShadowJumping {
-  transform: scaleX(0.45) scaleY(0.3);
-  opacity: 0.02;
-}
-
-/* ── Articulated parts ── */
-
-.headGroup {
+/* - Legs pivot at the shoulder / hip - */
+.leg {
   transform-box: fill-box;
-  transform-origin: 50% 85%;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: 50% 0;
 }
 
-.earLeft,
-.earRight {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+.walking .legA { animation: step-a var(--gait) ease-in-out infinite; }
+.walking .legB { animation: step-b var(--gait) ease-in-out infinite; }
+
+@keyframes step-a {
+  0%, 100% { transform: rotate(18deg); }
+  50% { transform: rotate(-18deg); }
 }
 
-.earTwitch {
-  animation: earTwitchAnim 6.2s ease-in-out infinite;
+@keyframes step-b {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(18deg); }
 }
 
-@keyframes earTwitchAnim {
-  0%, 92%, 100% { transform: rotate(0deg); }
-  94% { transform: rotate(14deg); }
-  96% { transform: rotate(-4deg); }
-  98% { transform: rotate(6deg); }
+.walking .bob { animation: bob calc(var(--gait) / 2) ease-in-out infinite; }
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.3px); }
 }
 
-/* Tail pivots at its base (bottom-right of its bounds, near the body) */
-.tailGroup {
-  transform-box: fill-box;
-  transform-origin: 100% 100%;
+/* - Tail - */
+.tail { animation: sway 2.4s ease-in-out infinite; }
+.walking .tail { animation-duration: 1s; }
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(6deg); }
 }
 
-/* Tails curled to the left of the body pivot on their right end */
-.tailGroupLeft {
-  transform-origin: 100% 80%;
+.tailRest { animation: flick 3.6s ease-in-out infinite; }
+
+@keyframes flick {
+  0%, 78%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(-4deg); }
+  93% { transform: rotate(2deg); }
 }
 
-.tailFlick {
-  animation: tailFlickAnim 4.2s ease-in-out infinite;
-}
-
-@keyframes tailFlickAnim {
-  0%, 82%, 100% { transform: rotate(0deg); }
-  86% { transform: rotate(10deg); }
-  91% { transform: rotate(-6deg); }
-  95% { transform: rotate(4deg); }
-}
-
-.tailWalking {
-  animation: tailWalkAnim 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes tailWalkAnim {
-  0% { transform: rotate(-9deg); }
-  100% { transform: rotate(10deg); }
-}
-
-.tailSleeping {
-  transform: rotate(0deg);
-}
-
-.bodyGroup {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-
-.bodyLoafing {
-  animation: loafBreatheAnim 2.8s ease-in-out infinite;
-}
-
-@keyframes loafBreatheAnim {
-  0%, 100% { transform: scale(1, 1); }
-  50% { transform: scale(1.02, 1.035); }
-}
-
-.bodySleeping {
-  animation: sleepBreatheAnim 3.2s ease-in-out infinite;
-}
-
-@keyframes sleepBreatheAnim {
-  0%, 100% { transform: scale(1, 1); }
-  50% { transform: scale(1.025, 1.045); }
-}
-
-/* Bouncy little waddle */
-.bodyWalking {
-  animation: walkBobAnim 0.25s ease-in-out infinite alternate;
-}
-
-@keyframes walkBobAnim {
-  0% { transform: translateY(0) scale(1, 1); }
-  100% { transform: translateY(-1.2px) scale(1.01, 0.985); }
-}
-
-/* Stubby leg cycles, pivoting at the hip */
-.legWalkingA,
-.legWalkingB {
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
-}
-
-.legWalkingA {
-  animation: legCycleA 0.5s ease-in-out infinite alternate;
-}
-
-.legWalkingB {
-  animation: legCycleB 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes legCycleA {
-  0% { transform: rotate(22deg); }
-  100% { transform: rotate(-20deg); }
-}
-
-@keyframes legCycleB {
-  0% { transform: rotate(-20deg); }
-  100% { transform: rotate(22deg); }
-}
-
-.groomPaw {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: groomPawAnim 0.75s ease-in-out infinite alternate;
-}
-
-@keyframes groomPawAnim {
-  0% { transform: rotate(0deg) translate(0, 0); }
-  50% { transform: rotate(-14deg) translate(-1px, -2px); }
-  100% { transform: rotate(-5deg) translate(0, -1px); }
-}
-
-/* Slow blink */
-.catEyesBlinking {
+/* - Face - */
+.blink {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-  animation: catSlowBlink 5.5s infinite;
+  animation: blink 5.2s infinite;
 }
 
-@keyframes catSlowBlink {
-  0%, 94%, 98%, 100% { transform: scaleY(1); }
-  96% { transform: scaleY(0.1); }
+@keyframes blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96.5% { transform: scaleY(0.12); }
 }
 
-/* Perked-up posture */
-.perkedUp .headGroup {
-  transform: translateY(-2px) rotate(4deg);
+.earR {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: twitch 7s infinite;
 }
 
-.perkedUp .tailGroup {
-  transform: rotate(-12deg);
+@keyframes twitch {
+  0%, 90%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(-10deg); }
+  94% { transform: rotate(4deg); }
+  96% { transform: rotate(0deg); }
 }
 
-/* ── Reduced motion ── */
-.reducedMotion .catEyesBlinking,
-.reducedMotion .earTwitch,
-.reducedMotion .tailFlick,
-.reducedMotion .tailWalking,
-.reducedMotion .bodyLoafing,
-.reducedMotion .bodySleeping,
-.reducedMotion .bodyWalking,
-.reducedMotion .legWalkingA,
-.reducedMotion .legWalkingB,
-.reducedMotion .groomPaw,
-.reducedMotion .heart {
+/* - Breathing - */
+.breathe,
+.breatheSlow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breathe 3.4s ease-in-out infinite;
+}
+
+.breatheSlow { animation-duration: 4.4s; }
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 1.04); }
+}
+
+/* - Grooming: the front paw comes up to the mouth - */
+.groomPaw { animation: groom 0.6s ease-in-out infinite; }
+
+@keyframes groom {
+  0%, 100% { transform: rotate(150deg); }
+  50% { transform: rotate(166deg); }
+}
+
+.groomHead {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: nod 0.6s ease-in-out infinite;
+}
+
+@keyframes nod {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(9deg); }
+}
+
+/* - Reduced motion: a still cat - */
+.still,
+.still * {
   animation: none !important;
-  transform: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .catEyesBlinking,
-  .earTwitch,
-  .tailFlick,
-  .tailWalking,
-  .bodyLoafing,
-  .bodySleeping,
-  .bodyWalking,
-  .legWalkingA,
-  .legWalkingB,
-  .groomPaw,
-  .heart {
-    animation: none !important;
-    transform: none !important;
-  }
 }

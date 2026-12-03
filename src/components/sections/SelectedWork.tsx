@@ -19,6 +19,7 @@ export default function SelectedWork() {
   const [selected, setSelected] = useState<Project | null>(null)
   const images = useMemo(() => projects.map((p) => p.image), [])
   const closeDrawer = useCallback(() => setSelected(null), [])
+  const selectedIndex = selected ? projects.findIndex((p) => p.id === selected.id) : -1
 
   return (
     <section id="projects" className="section">
@@ -92,7 +93,15 @@ export default function SelectedWork() {
         </WebGLBoundary>
       )}
 
-      <ProjectDrawer project={selected} onClose={closeDrawer} />
+      <ProjectDrawer
+        project={selected}
+        onClose={closeDrawer}
+        onNavigate={setSelected}
+        prev={selectedIndex >= 0 ? projects[(selectedIndex - 1 + projects.length) % projects.length] : undefined}
+        next={selectedIndex >= 0 ? projects[(selectedIndex + 1) % projects.length] : undefined}
+        index={selectedIndex}
+        total={projects.length}
+      />
     </section>
   )
 }

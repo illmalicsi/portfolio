@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import Lenis from 'lenis'
 import { AnimatePresence } from 'framer-motion'
 import gsap from 'gsap'
@@ -8,6 +8,7 @@ import Navbar from './components/layout/Navbar'
 import CommandPalette from './components/layout/CommandPalette'
 import ScrollProgress from './components/ui/ScrollProgress'
 import LiquidGlass from './components/ui/LiquidGlass'
+import PageTransition from './components/layout/PageTransition'
 
 import Hero from './components/sections/Hero'
 import SelectedWork from './components/sections/SelectedWork'
@@ -22,7 +23,7 @@ import { hackathonBlogPosts } from './data/hackathonBlogData'
 
 import { prefersReducedMotion, isTouchDevice } from './config/motion'
 import { soundFx } from './utils/sound'
-import { smoothScrollTo } from './utils/scroll'
+import { launchTo } from './utils/pageTransition'
 import { switchThemeWithTransition } from './utils/themeTransition'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -52,6 +53,22 @@ export default function App() {
     }
     return null
   })
+
+  // iOS push: the page slides back and dims while a post slides in over it, and returns on Back
+  const readerOpen = activeBlogSlug !== null
+  const wasReaderOpen = useRef(readerOpen)
+  useEffect(() => {
+    if (wasReaderOpen.current === readerOpen) return
+    wasReaderOpen.current = readerOpen
+    const main = document.querySelector('main')
+    if (!main || prefersReducedMotion()) return
+    const front = { transform: 'translateX(0)', opacity: 1 }
+    const behind = { transform: 'translateX(-14%)', opacity: 0.45 }
+    main.getAnimations().forEach((a) => a.cancel())
+    const easing = 'cubic-bezier(0.32, 0.72, 0, 1)'
+    if (readerOpen) main.animate([front, behind], { duration: 560, easing, fill: 'forwards' })
+    else main.animate([behind, front], { duration: 520, easing })
+  }, [readerOpen])
 
   // Synchronize browser history / URL hash with blog article view
   useEffect(() => {
@@ -145,7 +162,7 @@ export default function App() {
         const targetEl = document.querySelector(href)
         if (targetEl) {
           e.preventDefault()
-          smoothScrollTo(href)
+          launchTo(href, anchor.querySelector('.dock-icon') ?? anchor)
         }
       }
     }
@@ -224,7 +241,7 @@ export default function App() {
       } else if (e.key === 'm' || e.key === 'M') {
         toggleSound()
       } else if (/^[1-7]$/.test(e.key)) {
-        smoothScrollTo(`#${sectionIds[Number(e.key) - 1]}`)
+        launchTo(`#${sectionIds[Number(e.key) - 1]}`)
       }
     }
 
@@ -251,6 +268,7 @@ export default function App() {
   return (
     <div className="relative min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors duration-200">
       <LiquidGlass />
+      <PageTransition />
       <ScrollProgress />
 
       <Navbar
@@ -297,6 +315,11 @@ export default function App() {
     </div>
   )
 }
+
+
+
+
+
 
 
 

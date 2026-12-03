@@ -1,550 +1,302 @@
-/**
- * useCatStateMachine.ts
- * 
- * Delta-time requestAnimationFrame state machine driver.
- * Stores movement, direction, and states in refs to eliminate re-renders during motion.
- * Applies translate3d transforms rounded to whole pixels for zero-jitter 60/120/144Hz performance.
- */
-
-import { useEffect, useRef, useState, useCallback } from 'react'
-import {
-  CatState,
-  CAT_PERSONALITY,
-  selectNextCatState,
-} from './catConfig'
+import { useEffect, useRef, useState } from 'react'
+import { CAT, type CatState, type RestState } from './catConfig'
 import { soundFx } from '../../../utils/sound'
 import { prefersReducedMotion } from '../../../config/motion'
-import styles from './BottomScreenCat.module.css'
 
-interface UseCatStateMachineOptions {
-  onMeow?: () => void
+type Gait = 'walk' | 'trot'
+
+const rand = (min: number, max: number) => min + Math.random() * (max - min)
+
+function pick<T>(options: [T, number][]): T {
+  let roll = Math.random() * options.reduce((sum, [, weight]) => sum + weight, 0)
+  for (const [value, weight] of options) {
+    roll -= weight
+    if (roll <= 0) return value
+  }
+  return options[options.length - 1][0]
 }
 
-export function useCatStateMachine({ onMeow }: UseCatStateMachineOptions = {}) {
-  // Container & DOM element refs
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const bodyRef = useRef<HTMLDivElement | null>(null)
-  const headRef = useRef<SVGGElement | null>(null)
+/**
+ * Drives the cat. Position, physics and timers live in plain objects inside one
+ * effect and are written straight to the DOM each frame; React state only
+ * changes when the pose, gait, facing or an overlay changes.
+ */
+export function useCatStateMachine() {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const eyesRef = useRef<SVGGElement>(null)
+  const engine = useRef<{ pet: () => void; unpet: () => void; poke: () => void } | null>(null)
 
-  // React state for UI triggers (only re-renders on discrete events like meow or state switch)
-  const [currentState, setCurrentState] = useState<CatState>('sitting')
-  const [isPerkedUp, setIsPerkedUp] = useState(false)
-  const [isMeowing, setIsMeowing] = useState(false)
-  const [isSleeping, setIsSleeping] = useState(false)
-  const [isReducedMotion, setIsReducedMotion] = useState(false)
-  const [isHovered, setIsHovered] = useState(false)
+  const [state, setState] = useState<CatState>('idle')
+  const [gait, setGait] = useState<Gait>('walk')
+  const [facing, setFacing] = useState<1 | -1>(1)
+  const [petted, setPetted] = useState(false)
+  const [meowing, setMeowing] = useState(false)
+  const [reduced, setReduced] = useState(prefersReducedMotion)
 
-  // Core mutable state kept strictly in refs (no re-renders on RAF ticks!)
-  const catRef = useRef({
-    x: 80,
-    y: 0,
-    facing: 1 as 1 | -1, // 1: facing right, -1: facing left
-    visualFacing: 1 as 1 | -1,
-    isTurning: false,
-    turnTimer: 0,
-    state: 'sitting' as CatState,
-    stateTimer: 0,
-    stateDuration: 4.5,
-    // Walk physics
-    walkStart: 80,
-    walkTarget: 80,
-    walkDistance: 0,
-    walkElapsed: 0,
-    walkTotalTime: 0,
-    // Jump physics & squash
-    jumpVy: 0,
-    jumpElapsed: 0,
-    isLanding: false,
-    landingTimer: 0,
-    landingTotalTime: 0.18,
-    // Rest & Sleep tracking
-    accumulatedRestTime: 0,
-    sleepDuration: 20,
-    // Cursor awareness
-    isHovered: false,
-    headTurnAngle: 0,
-    perkUpTimer: 0,
-    isPerkedUp: false,
-    // Flags
-    isTabHidden: false,
-    isReducedMotion: false,
-  })
-
-  // Cursor tracking refs
-  const mouseRef = useRef({
-    x: -9999,
-    y: -9999,
-    lastX: -9999,
-    lastY: -9999,
-    lastTime: performance.now(),
-    speed: 0,
-  })
-
-  // RAF loop refs
-  const reqIdRef = useRef<number | null>(null)
-  const lastTimeRef = useRef<number>(performance.now())
-
-  // Helper: Get screen boundary
-  const getScreenBounds = useCallback(() => {
-    const width = typeof window !== 'undefined' ? window.innerWidth : 1200
-    const minX = CAT_PERSONALITY.screenEdgePadding
-    const maxX = Math.max(minX, width - CAT_PERSONALITY.catWidth - CAT_PERSONALITY.screenEdgePadding)
-    return { minX, maxX }
-  }, [])
-
-  // Helper: Random float in range
-  const randomInRange = (min: number, max: number) => min + Math.random() * (max - min)
-
-  // Helper: Transition to a new state
-  const transitionToState = useCallback((nextState: CatState) => {
-    const cat = catRef.current
-    cat.state = nextState
-    cat.stateTimer = 0
-
-    // Compute duration for the new state
-    switch (nextState) {
-      case 'idle':
-        cat.stateDuration = randomInRange(...CAT_PERSONALITY.idleDurationRange)
-        break
-      case 'sitting':
-        cat.stateDuration = randomInRange(...CAT_PERSONALITY.sitDurationRange)
-        break
-      case 'grooming':
-        cat.stateDuration = randomInRange(...CAT_PERSONALITY.groomDurationRange)
-        break
-      case 'loafing':
-        cat.stateDuration = randomInRange(...CAT_PERSONALITY.loafDurationRange)
-        break
-      case 'sleeping':
-        cat.sleepDuration = randomInRange(...CAT_PERSONALITY.sleepDurationRange)
-        cat.stateDuration = cat.sleepDuration
-        setIsSleeping(true)
-        break
-      case 'walking':
-        startWalk()
-        break
-      case 'jumping':
-        cat.jumpVy = CAT_PERSONALITY.jumpInitialVelocityY
-        break
-    }
-
-    if (nextState !== 'sleeping') {
-      setIsSleeping(false)
-    }
-
-    setCurrentState(nextState)
-  }, [])
-
-  // Helper: Start a random walk segment with boundary checking and turn pause
-  const startWalk = useCallback(() => {
-    const cat = catRef.current
-    const { minX, maxX } = getScreenBounds()
-
-    // Pick random walk distance
-    const distance = randomInRange(
-      CAT_PERSONALITY.minWalkDistance,
-      CAT_PERSONALITY.maxWalkDistance
-    )
-
-    // Check if moving forward hits edge
-    let nextFacing: 1 | -1 = cat.facing
-    const forwardTarget = cat.x + nextFacing * distance
-
-    if (forwardTarget > maxX) {
-      nextFacing = -1
-    } else if (forwardTarget < minX) {
-      nextFacing = 1
-    } else {
-      // Small chance to turn around spontaneously
-      if (Math.random() < 0.25) {
-        nextFacing = nextFacing === 1 ? -1 : 1
-      }
-    }
-
-    // Determine actual target clamped to screen bounds
-    const targetX = Math.min(maxX, Math.max(minX, cat.x + nextFacing * distance))
-    const actualDistance = Math.abs(targetX - cat.x)
-
-    cat.walkStart = cat.x
-    cat.walkTarget = targetX
-    cat.walkDistance = actualDistance
-    cat.walkElapsed = 0
-
-    // Cruise speed duration
-    cat.walkTotalTime = actualDistance / CAT_PERSONALITY.walkSpeedPxPerSec
-    // Make sure walk duration is at least twice the ease duration
-    if (cat.walkTotalTime < CAT_PERSONALITY.walkEaseDurationSec * 2) {
-      cat.walkTotalTime = CAT_PERSONALITY.walkEaseDurationSec * 2
-    }
-
-    // Direction flip with short turn pause
-    if (nextFacing !== cat.facing) {
-      cat.facing = nextFacing
-      cat.isTurning = true
-      cat.turnTimer = CAT_PERSONALITY.turnPauseDurationSec
-    } else {
-      cat.isTurning = false
-      cat.turnTimer = 0
-    }
-
-    // Cat walking resets accumulated rest timer
-    cat.accumulatedRestTime = 0
-  }, [getScreenBounds])
-
-  // ── Hover Handlers ──
-  const handleMouseEnter = useCallback(() => {
-    const cat = catRef.current
-    cat.isHovered = true
-    setIsHovered(true)
-
-    // Settle immediately into loaf pose when hovered
-    if (cat.state !== 'jumping') {
-      cat.state = 'loafing'
-      cat.stateTimer = 0
-      cat.stateDuration = 9999 // remain loafing while hovered
-      setCurrentState('loafing')
-    }
-  }, [])
-
-  const handleMouseLeave = useCallback(() => {
-    const cat = catRef.current
-    cat.isHovered = false
-    setIsHovered(false)
-
-    // Resume peaceful sitting or idle after leaving hover
-    if (cat.state === 'loafing') {
-      cat.stateDuration = randomInRange(2.0, 4.0)
-    }
-  }, [])
-
-  // ── Click Handler (Jump + Meow + Takeoff Squash) ──
-  const handleClick = useCallback(() => {
-    const cat = catRef.current
-    soundFx.playClick()
-
-    // Trigger jump state with takeoff squash tracking
-    cat.state = 'jumping'
-    cat.jumpVy = CAT_PERSONALITY.jumpInitialVelocityY
-    cat.jumpElapsed = 0
-    cat.isLanding = false
-    setCurrentState('jumping')
-
-    // Trigger meow editorial label
-    setIsMeowing(true)
-    if (onMeow) onMeow()
-
-    window.setTimeout(() => {
-      setIsMeowing(false)
-    }, CAT_PERSONALITY.meowBubbleDurationMs)
-  }, [onMeow])
-
-  // ── Reduced Motion Detection ──
   useEffect(() => {
-    const checkMotion = () => {
-      const reduced = prefersReducedMotion()
-      setIsReducedMotion(reduced)
-      catRef.current.isReducedMotion = reduced
-      if (reduced) {
-        catRef.current.state = 'sitting'
-        setCurrentState('sitting')
-      }
-    }
-
-    checkMotion()
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    mediaQuery.addEventListener('change', checkMotion)
-    return () => mediaQuery.removeEventListener('change', checkMotion)
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setReduced(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  // ── Window Resize Handler (Keep cat strictly within bounds) ──
   useEffect(() => {
-    const handleResize = () => {
-      const { minX, maxX } = getScreenBounds()
-      const cat = catRef.current
-      if (cat.x > maxX) cat.x = maxX
-      if (cat.x < minX) cat.x = minX
-    }
-
-    window.addEventListener('resize', handleResize, { passive: true })
-    return () => window.removeEventListener('resize', handleResize)
-  }, [getScreenBounds])
-
-  // ── Mouse Activity & Velocity Tracking ──
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const now = performance.now()
-      const dt = Math.max((now - mouseRef.current.lastTime) / 1000, 0.016)
-
-      const dx = e.clientX - mouseRef.current.lastX
-      const dy = e.clientY - mouseRef.current.lastY
-      const dist = Math.hypot(dx, dy)
-      const speed = dist / dt
-
-      mouseRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        lastX: e.clientX,
-        lastY: e.clientY,
-        lastTime: now,
-        speed,
-      }
-
-      const cat = catRef.current
-      const catCenterX = cat.x + CAT_PERSONALITY.catWidth / 2
-      const catCenterY = window.innerHeight - CAT_PERSONALITY.catHeight / 2
-      const distToCat = Math.hypot(e.clientX - catCenterX, e.clientY - catCenterY)
-
-      // Fast mouse movement nearby -> Perk up!
-      if (
-        distToCat <= CAT_PERSONALITY.cursorAwarenessDistancePx + 50 &&
-        speed >= CAT_PERSONALITY.fastMouseSpeedThresholdPxPerSec
-      ) {
-        cat.isPerkedUp = true
-        cat.perkUpTimer = CAT_PERSONALITY.perkUpDurationSec
-        setIsPerkedUp(true)
-
-        // If sleeping, fast nearby movement wakes it up
-        if (cat.state === 'sleeping') {
-          cat.accumulatedRestTime = 0
-          transitionToState('sitting')
-        }
-      }
-
-      // Cursor proximity waking from sleep
-      if (distToCat <= CAT_PERSONALITY.cursorAwarenessDistancePx && cat.state === 'sleeping') {
-        cat.accumulatedRestTime = 0
-        transitionToState('sitting')
-      }
-    }
-
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
-    return () => window.removeEventListener('mousemove', handleMouseMove)
-  }, [transitionToState])
-
-  // ── Page Visibility API (Pause loop & animations when tab is hidden) ──
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      const cat = catRef.current
-      if (document.hidden) {
-        cat.isTabHidden = true
-        if (reqIdRef.current) {
-          cancelAnimationFrame(reqIdRef.current)
-          reqIdRef.current = null
-        }
-        if (containerRef.current) {
-          containerRef.current.classList.add(styles.paused)
-        }
-      } else {
-        cat.isTabHidden = false
-        lastTimeRef.current = performance.now()
-        if (containerRef.current) {
-          containerRef.current.classList.remove(styles.paused)
-        }
-        if (!cat.isReducedMotion) {
-          reqIdRef.current = requestAnimationFrame(animationLoop)
-        }
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
-  }, [])
-
-  // ── Main requestAnimationFrame Loop (Delta-Time Scaled) ──
-  const animationLoop = useCallback((currentTime: number) => {
-    const cat = catRef.current
-    const dt = Math.min((currentTime - lastTimeRef.current) / 1000, 0.1) // clamp to 100ms
-    lastTimeRef.current = currentTime
-
-    if (cat.isTabHidden || cat.isReducedMotion) {
+    if (reduced) {
+      if (wrapperRef.current) wrapperRef.current.style.transform = `translate3d(${CAT.edge}px, 0, 0)`
+      if (bodyRef.current) bodyRef.current.style.transform = ''
       return
     }
 
-    const { minX, maxX } = getScreenBounds()
+    const c = {
+      x: CAT.edge + 40,
+      y: 0,
+      vy: 0,
+      facing: 1 as 1 | -1,
+      state: 'idle' as CatState,
+      timer: 0,
+      duration: 1.4,
+      target: 0,
+      speed: CAT.walkSpeed,
+      rest: 0,
+      hovered: false,
+      squash: 0,
+      curious: 0,
+      first: true,
+      eyeX: 0,
+      eyeY: 0,
+    }
+    const pointer = { x: -1e4, y: -1e4 }
+    let raf = 0
+    let last = performance.now()
+    let meowTimer = 0
 
-    // ── 1. Perk-Up Timer ──
-    if (cat.isPerkedUp) {
-      cat.perkUpTimer -= dt
-      if (cat.perkUpTimer <= 0) {
-        cat.isPerkedUp = false
-        setIsPerkedUp(false)
-      }
+    const bounds = () => ({ min: CAT.edge, max: Math.max(CAT.edge, window.innerWidth - CAT.width - CAT.edge) })
+
+    const face = (dir: 1 | -1) => {
+      if (dir === c.facing) return
+      c.facing = dir
+      setFacing(dir)
     }
 
-    // ── 2. Cursor Proximity & Head Orientation ──
-    const catCenterX = cat.x + CAT_PERSONALITY.catWidth / 2
-    const catCenterY = window.innerHeight - CAT_PERSONALITY.catHeight / 2
-    const mouseDx = mouseRef.current.x - catCenterX
-    const mouseDy = mouseRef.current.y - catCenterY
-    const distToCursor = Math.hypot(mouseDx, mouseDy)
+    const go = (next: CatState, targetX?: number) => {
+      c.state = next
+      c.timer = 0
 
-    if (distToCursor <= CAT_PERSONALITY.cursorAwarenessDistancePx && cat.state !== 'walking') {
-      // Head turns toward cursor
-      // Scale by facing direction: if mouse is in front vs behind
-      const relativeDx = cat.visualFacing === 1 ? mouseDx : -mouseDx
-      const targetAngle = Math.max(-12, Math.min(12, (relativeDx / 200) * 12))
-      cat.headTurnAngle += (targetAngle - cat.headTurnAngle) * Math.min(dt * 8, 1)
-    } else {
-      // Settle head back to 0
-      cat.headTurnAngle += (0 - cat.headTurnAngle) * Math.min(dt * 6, 1)
-    }
-
-    if (headRef.current) {
-      headRef.current.style.transform = `rotate(${cat.headTurnAngle.toFixed(1)}deg)`
-    }
-
-    // ── 3. State Machine Logic ──
-    if (cat.state === 'walking') {
-      if (cat.isTurning) {
-        // Paused for turn
-        cat.turnTimer -= dt
-        if (cat.turnTimer <= CAT_PERSONALITY.turnPauseDurationSec / 2) {
-          // Flip visual facing halfway through the turn pause
-          cat.visualFacing = cat.facing
+      if (next === 'walking') {
+        const { min, max } = bounds()
+        let target: number
+        if (targetX !== undefined) {
+          target = Math.min(max, Math.max(min, targetX))
+        } else {
+          // Head for the side with more room so the cat actually crosses the screen
+          const roomRight = max - c.x
+          const roomLeft = c.x - min
+          const minDist = Math.max(120, (max - min) * CAT.minWalkShare)
+          let dir: 1 | -1 = roomRight >= roomLeft ? 1 : -1
+          if (Math.random() < 0.2 && Math.min(roomRight, roomLeft) >= minDist) dir = dir === 1 ? -1 : 1
+          const room = dir === 1 ? roomRight : roomLeft
+          const dist = Math.random() < 0.4 ? room : rand(Math.min(minDist, room), room)
+          target = c.x + dir * dist
         }
-        if (cat.turnTimer <= 0) {
-          cat.isTurning = false
-          cat.visualFacing = cat.facing
+        if (Math.abs(target - c.x) < 8) {
+          go('idle')
+          return
+        }
+        const curious = targetX !== undefined
+        const trot = !curious && Math.random() < CAT.trotChance
+        c.target = target
+        c.speed = curious ? CAT.curiousSpeed : trot ? CAT.trotSpeed : CAT.walkSpeed
+        c.rest = 0
+        setGait(curious || trot ? 'trot' : 'walk')
+        face(target > c.x ? 1 : -1)
+      } else if (next === 'jumping') {
+        c.vy = CAT.jumpVelocity
+      } else {
+        const [lo, hi] = CAT.durations[next as RestState]
+        c.duration = rand(lo, hi)
+      }
+      setState(next)
+    }
+
+    const afterWalk = (): CatState =>
+      pick<CatState>([
+        ['idle', 3],
+        ['sitting', 4],
+        ['grooming', 1.5],
+        ['loafing', 1.5],
+      ])
+
+    const afterRest = (from: CatState): CatState => {
+      if (from === 'sleeping') return 'stretching'
+      if (from === 'stretching') return 'walking'
+      if (c.first) {
+        c.first = false
+        return 'walking'
+      }
+      if (c.rest >= CAT.sleepAfterRestSec && Math.random() < 0.55) return 'sleeping'
+      if (Math.random() < CAT.walkChance) return 'walking'
+      const options: [CatState, number][] = [
+        ['sitting', 4],
+        ['loafing', 3],
+        ['grooming', 1.5],
+        ['idle', 1.5],
+      ]
+      return pick(options.filter(([s]) => s !== from))
+    }
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.1)
+      last = now
+      if (c.curious > 0) c.curious -= dt
+
+      const { min, max } = bounds()
+
+      if (c.state === 'walking') {
+        c.target = Math.min(max, Math.max(min, c.target))
+        const remaining = Math.abs(c.target - c.x)
+        const dir = Math.sign(c.target - c.x)
+        c.timer += dt
+        // Ease in over the first moments, ease out over the last few px
+        const ease = Math.max(0.2, Math.min(1, c.timer / 0.45, remaining / 36))
+        const step = Math.min(remaining, c.speed * ease * dt)
+        c.x += dir * step
+        if (remaining - step <= 0.5) {
+          c.x = c.target
+          go(afterWalk())
+        }
+      } else if (c.state === 'jumping') {
+        c.vy += CAT.gravity * dt
+        c.y += c.vy * dt
+        if (c.y >= 0) {
+          c.y = 0
+          c.vy = 0
+          c.squash = 1
+          go(c.hovered ? 'sitting' : 'idle')
         }
       } else {
-        // Active stroll
-        cat.walkElapsed += dt
-        const easeDur = CAT_PERSONALITY.walkEaseDurationSec
-        const totalDur = cat.walkTotalTime
-
-        // Compute speed with smooth easing in and out over ~400ms
-        let speedFactor = 1.0
-        if (cat.walkElapsed < easeDur) {
-          // Ease in: quadratic acceleration
-          const t = cat.walkElapsed / easeDur
-          speedFactor = t * (2 - t)
-        } else if (cat.walkElapsed > totalDur - easeDur) {
-          // Ease out: quadratic deceleration
-          const t = Math.max(0, (totalDur - cat.walkElapsed) / easeDur)
-          speedFactor = t * (2 - t)
-        }
-
-        const moveStep = CAT_PERSONALITY.walkSpeedPxPerSec * speedFactor * dt * cat.facing
-        cat.x += moveStep
-
-        // Boundary safety
-        if (cat.x >= maxX) {
-          cat.x = maxX
-          cat.walkElapsed = totalDur
-        } else if (cat.x <= minX) {
-          cat.x = minX
-          cat.walkElapsed = totalDur
-        }
-
-        // Walk finished -> Stop and choose next state
-        if (cat.walkElapsed >= totalDur) {
-          cat.x = Math.min(maxX, Math.max(minX, cat.x))
-          transitionToState(selectNextCatState('walking', cat.accumulatedRestTime))
-        }
-      }
-    } else if (cat.state === 'jumping') {
-      // Jump physics arc with takeoff squash tracking
-      cat.jumpElapsed += dt
-      cat.y += cat.jumpVy * dt
-      cat.jumpVy += CAT_PERSONALITY.gravityPxPerSecSq * dt
-
-      // Ground impact with landing squash trigger
-      if (cat.y >= 0) {
-        cat.y = 0
-        cat.jumpVy = 0
-        cat.isLanding = true
-        cat.landingTimer = cat.landingTotalTime
-        // Return to loafing if still hovered, otherwise sit
-        transitionToState(cat.isHovered ? 'loafing' : 'sitting')
-      }
-    } else {
-      // Landing timer countdown
-      if (cat.isLanding) {
-        cat.landingTimer -= dt
-        if (cat.landingTimer <= 0) {
-          cat.isLanding = false
-        }
+        c.timer += dt
+        if (c.state !== 'sleeping') c.rest += dt
+        if (!c.hovered && c.timer >= c.duration) go(afterRest(c.state))
       }
 
-      // Resting states: idle, sitting, grooming, loafing, sleeping
-      cat.stateTimer += dt
-      cat.accumulatedRestTime += dt
+      c.x = Math.min(max, Math.max(min, c.x))
+      c.squash = Math.max(0, c.squash - dt / 0.22)
 
-      // Check for state expiration
-      if (!cat.isHovered && cat.stateTimer >= cat.stateDuration) {
-        const next = selectNextCatState(cat.state, cat.accumulatedRestTime)
-        transitionToState(next)
+      if (wrapperRef.current) wrapperRef.current.style.transform = `translate3d(${Math.round(c.x)}px, 0, 0)`
+      if (overlayRef.current) overlayRef.current.style.transform = `translate3d(0, ${Math.round(c.y)}px, 0)`
+      if (bodyRef.current) {
+        let sx = 1
+        let sy = 1
+        if (c.state === 'jumping') {
+          sx = 0.94
+          sy = 1.06
+        } else if (c.squash > 0) {
+          const k = c.squash * c.squash
+          sx = 1 + 0.14 * k
+          sy = 1 - 0.14 * k
+        }
+        bodyRef.current.style.transform = `translate3d(0, ${Math.round(c.y)}px, 0) scale(${(sx * c.facing).toFixed(3)}, ${sy.toFixed(3)})`
+      }
+
+      // Eyes follow the pointer (mirrored when the cat faces left)
+      if (eyesRef.current) {
+        const hx = c.x + CAT.width * (c.facing === 1 ? 0.75 : 0.25)
+        const hy = window.innerHeight - CAT.height * 0.55 + c.y
+        const dx = pointer.x - hx
+        const dy = pointer.y - hy
+        const near = Math.hypot(dx, dy) < 480
+        const tx = near ? Math.max(-1, Math.min(1, dx / 160)) * 1.3 * c.facing : 0
+        const ty = near ? Math.max(-1, Math.min(1, dy / 160)) : 0
+        const k = Math.min(1, dt * 10)
+        c.eyeX += (tx - c.eyeX) * k
+        c.eyeY += (ty - c.eyeY) * k
+        eyesRef.current.style.transform = `translate(${c.eyeX.toFixed(2)}px, ${c.eyeY.toFixed(2)}px)`
+      }
+
+      raf = requestAnimationFrame(tick)
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      pointer.x = e.clientX
+      pointer.y = e.clientY
+      if (e.pointerType !== 'mouse') return
+
+      const dist = Math.hypot(e.clientX - (c.x + CAT.width / 2), e.clientY - (window.innerHeight - CAT.height / 2))
+      if (c.state === 'sleeping') {
+        if (dist < CAT.wakeDistance) go('stretching')
+        return
+      }
+      if (c.hovered || c.state === 'jumping' || c.state === 'stretching' || c.curious > 0) return
+
+      // Curious: the cursor near the bottom of the screen draws the cat over
+      if (e.clientY > window.innerHeight - CAT.curiousZone) {
+        const targetX = e.clientX - CAT.width / 2
+        if (Math.abs(targetX - c.x) > 80) {
+          c.curious = CAT.curiousCooldownSec
+          go('walking', targetX)
+        }
       }
     }
 
-    // ── 4. Apply Transforms to DOM (No React re-render, rounded to whole pixels) ──
-    if (wrapperRef.current) {
-      const rx = Math.round(cat.x)
-      wrapperRef.current.style.transform = `translate3d(${rx}px, 0px, 0)`
-    }
-
-    if (bodyRef.current) {
-      const ry = Math.round(cat.y)
-      let sx = cat.visualFacing
-      let sy = 1
-
-      // Squash and stretch details respecting reduced motion
-      if (!cat.isReducedMotion) {
-        if (cat.state === 'jumping') {
-          if (cat.jumpElapsed < 0.07) {
-            // Takeoff squash
-            sx *= 1.14
-            sy = 0.86
-          } else {
-            // In-flight stretch
-            sx *= 0.92
-            sy = 1.08
-          }
-        } else if (cat.isLanding) {
-          // Landing impact squash & recovery
-          const t = Math.max(0, cat.landingTimer / cat.landingTotalTime) // 1 down to 0
-          const easeOut = t * (2 - t)
-          sx *= (1 + 0.16 * easeOut)
-          sy = (1 - 0.16 * easeOut)
-        }
+    const onVisibility = () => {
+      cancelAnimationFrame(raf)
+      if (!document.hidden) {
+        last = performance.now()
+        raf = requestAnimationFrame(tick)
       }
-
-      bodyRef.current.style.transform = `translate3d(0, ${ry}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`
     }
 
-    // Request next frame
-    reqIdRef.current = requestAnimationFrame(animationLoop)
-  }, [getScreenBounds, transitionToState])
+    engine.current = {
+      pet: () => {
+        c.hovered = true
+        setPetted(true)
+        if (c.state !== 'jumping') go('sitting')
+      },
+      unpet: () => {
+        c.hovered = false
+        setPetted(false)
+        c.timer = 0
+        c.duration = 1.4
+      },
+      poke: () => {
+        soundFx.playClick()
+        go('jumping')
+        setMeowing(true)
+        window.clearTimeout(meowTimer)
+        meowTimer = window.setTimeout(() => setMeowing(false), CAT.meowMs)
+      },
+    }
 
-  // ── Start / Stop Animation Loop ──
-  useEffect(() => {
-    if (isReducedMotion) return
-
-    lastTimeRef.current = performance.now()
-    reqIdRef.current = requestAnimationFrame(animationLoop)
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    document.addEventListener('visibilitychange', onVisibility)
+    raf = requestAnimationFrame(tick)
 
     return () => {
-      if (reqIdRef.current) {
-        cancelAnimationFrame(reqIdRef.current)
-        reqIdRef.current = null
-      }
+      cancelAnimationFrame(raf)
+      window.clearTimeout(meowTimer)
+      window.removeEventListener('pointermove', onPointerMove)
+      document.removeEventListener('visibilitychange', onVisibility)
+      engine.current = null
     }
-  }, [animationLoop, isReducedMotion])
+  }, [reduced])
 
   return {
     containerRef,
     wrapperRef,
     bodyRef,
-    headRef,
-    currentState,
-    isPerkedUp,
-    isMeowing,
-    isSleeping,
-    isReducedMotion,
-    isHovered,
-    handleMouseEnter,
-    handleMouseLeave,
-    handleClick,
+    overlayRef,
+    eyesRef,
+    state: reduced ? ('sitting' as CatState) : state,
+    gait,
+    facing: reduced ? (1 as const) : facing,
+    petted,
+    meowing,
+    reduced,
+    onPointerEnter: () => engine.current?.pet(),
+    onPointerLeave: () => engine.current?.unpet(),
+    onClick: () => engine.current?.poke(),
   }
 }

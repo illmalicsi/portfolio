@@ -474,6 +474,46 @@ html.dark {
 
   .chip:hover { background: var(--fill-strong); }
 
+  /* - Blog post: numbered step tiles, code windows - */
+  .step-tile {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.8rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--text-muted);
+    background: var(--fill);
+    transition: background 0.5s ease, color 0.5s ease, box-shadow 0.5s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @media (min-width: 640px) {
+    .step-tile { width: 3.1rem; height: 3.1rem; border-radius: 0.95rem; font-size: 1.05rem; }
+  }
+  .step-tile-on {
+    color: #fff;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent-fill) 75%, #fff), var(--accent-fill));
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent-fill) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transform: scale(1.04);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .step-tile { transition: none; transform: none; }
+  }
+
+  .code-font {
+    font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+    font-variant-ligatures: none;
+  }
+  .code-window {
+    overflow: hidden;
+    border-radius: 1.1rem;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline-faint);
+    color: var(--text);
+  }
+
   /* - Switch - */
   .ios-switch {
     position: relative;
@@ -666,6 +706,67 @@ html.dark {
     color: var(--text);
   }
 
+  /* - Section transition: the iOS app-launch splash - */
+  .launch-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(60% 55% at 15% 0%, color-mix(in srgb, #9ec5ff 55%, transparent), transparent 70%),
+      radial-gradient(55% 50% at 100% 10%, color-mix(in srgb, #ffb8d4 50%, transparent), transparent 70%),
+      radial-gradient(60% 60% at 70% 100%, color-mix(in srgb, #c9bcff 45%, transparent), transparent 70%),
+      var(--bg);
+    will-change: clip-path, opacity, transform;
+  }
+
+  html.dark .launch-layer {
+    background:
+      radial-gradient(60% 55% at 15% 0%, rgba(74, 62, 235, 0.45), transparent 70%),
+      radial-gradient(55% 50% at 100% 10%, rgba(205, 45, 135, 0.3), transparent 70%),
+      radial-gradient(60% 60% at 70% 100%, rgba(40, 120, 240, 0.3), transparent 70%),
+      var(--bg);
+  }
+
+  .launch-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .launch-icon {
+    display: grid;
+    place-items: center;
+    width: 6.5rem;
+    height: 6.5rem;
+    border-radius: 24%;
+    color: #2c2c2e;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45));
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.95),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.05),
+      0 24px 50px -20px rgba(20, 20, 50, 0.45);
+  }
+
+  html.dark .launch-icon {
+    color: #f2f2f5;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 24px 50px -20px rgba(0, 0, 0, 0.8);
+  }
+
+  .launch-icon svg { width: 44%; height: 44%; }
+
+  .launch-label {
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    color: var(--text);
+  }
+
   /* - Contact: card actions and message bubbles - */
   .contact-action {
     display: flex;
@@ -693,23 +794,68 @@ html.dark {
     border-radius: 1.15rem;
     font-size: 0.95rem;
     line-height: 1.35;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
   .bubble-in {
     align-self: flex-start;
     background: var(--bubble-in);
     color: var(--text);
-    border-bottom-left-radius: 0.35rem;
-    transform-origin: bottom left;
   }
 
   .bubble-out {
     align-self: flex-end;
     background: var(--imessage);
     color: #fff;
-    border-bottom-right-radius: 0.35rem;
-    transform-origin: bottom right;
   }
+
+  /* Only the last bubble in a run gets the tail corner */
+  .bubble-in[data-tail] { border-bottom-left-radius: 0.35rem; }
+  .bubble-out[data-tail] { border-bottom-right-radius: 0.35rem; }
+
+  .typing {
+    align-self: flex-start;
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 1.15rem;
+    border-bottom-left-radius: 0.35rem;
+    background: var(--bubble-in);
+  }
+
+  .typing span {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 9999px;
+    background: var(--text-subtle);
+    animation: typing 1.2s ease-in-out infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.15s; }
+  .typing span:nth-child(3) { animation-delay: 0.3s; }
+
+  /* Suggested replies, in the iMessage outline style */
+  .suggestion {
+    padding: 0.4rem 0.85rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--imessage) 50%, transparent);
+    color: var(--imessage);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 180ms ease, opacity 200ms ease;
+  }
+
+  .suggestion:hover { background: color-mix(in srgb, var(--imessage) 9%, transparent); }
+  .suggestion:active { background: color-mix(in srgb, var(--imessage) 16%, transparent); }
+  .suggestion:disabled { opacity: 0.45; cursor: default; background: transparent; }
+}
+
+@keyframes typing {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
 }
 
 @keyframes blob-drift {
@@ -796,7 +942,8 @@ html.theme-switching *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wallpaper .blob { animation: none; }
+  .wallpaper .blob,
+  .typing span { animation: none; }
   .btn,
   .btn:active,
   .dock-icon,

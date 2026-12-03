@@ -20,7 +20,7 @@ import {
 } from 'react-icons/fi'
 import { personalInfo } from '../../data/portfolioData'
 import { soundFx } from '../../utils/sound'
-import { smoothScrollTo } from '../../utils/scroll'
+import { launchTo } from '../../utils/pageTransition'
 
 interface CommandPaletteProps {
   isOpen: boolean
@@ -66,7 +66,8 @@ export default function CommandPalette({
   const navigateTo = (hash: string) => {
     soundFx.playClick()
     onClose()
-    smoothScrollTo(hash)
+    // Let the palette close, then launch from the centre of the screen
+    window.setTimeout(() => launchTo(hash), 120)
   }
 
   const items: CommandItem[] = [
@@ -97,7 +98,7 @@ export default function CommandPalette({
     {
       id: 'nav-hackathon',
       label: 'Read the Blog',
-      shortcut: '4',
+      shortcut: '5',
       icon: <FiAward size={15} />,
       category: 'Navigation',
       action: () => navigateTo('#blog'),
@@ -105,7 +106,7 @@ export default function CommandPalette({
     {
       id: 'nav-timeline',
       label: 'Experience & Timeline',
-      shortcut: '5',
+      shortcut: '4',
       icon: <FiClock size={15} />,
       category: 'Navigation',
       action: () => navigateTo('#experience'),
@@ -113,7 +114,7 @@ export default function CommandPalette({
     {
       id: 'nav-contact',
       label: 'Contact & Let\'s Talk',
-      shortcut: '6',
+      shortcut: '7',
       icon: <FiMail size={15} />,
       category: 'Navigation',
       action: () => navigateTo('#contact'),
@@ -121,7 +122,7 @@ export default function CommandPalette({
     {
       id: 'nav-contributions',
       label: 'GitHub Contributions & Activity',
-      shortcut: '7',
+      shortcut: '6',
       icon: <FiGithub size={15} />,
       category: 'Navigation',
       action: () => navigateTo('#contributions'),
@@ -323,5 +324,8 @@ export default function CommandPalette({
     </AnimatePresence>
   )
 }
+
+
+
 
 

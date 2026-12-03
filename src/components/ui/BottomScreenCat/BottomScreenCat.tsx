@@ -1,117 +1,71 @@
-import React from 'react'
-import { useCatStateMachine } from './useCatStateMachine'
+import { CAT, POSE_FOR_STATE, type CatPose } from './catConfig'
 import CatSvg from './CatSvg'
-import styles from './BottomScreenCat.module.css'
+import { useCatStateMachine } from './useCatStateMachine'
+import s from './BottomScreenCat.module.css'
 
 export interface BottomScreenCatProps {
   theme?: 'dark' | 'light'
 }
 
+/** Where the head sits in each pose, as a share of the cat's width (facing right) */
+const HEAD_X: Record<CatPose, number> = { stand: 0.75, sit: 0.57, loaf: 0.72, sleep: 0.67, stretch: 0.72 }
+
 /**
- * BottomScreenCat: Ambient Companion Cat for Swiss Dossier Portfolio
- * 
- * Features:
- * - Clean ink illustration using site design tokens (--bg, --text, --vermilion, --hairline).
- * - Automatic dark mode inversion via CSS variables.
- * - Architectural 1px hairline ground line and faint narrow shadow.
- * - Editorial label ("meow" in lowercase JetBrains Mono at 0.75rem with vermilion dot).
- * - Coordinated micro-animations: 5.5s slow blink, ear twitch, tail flick, loaf breathing, takeoff & landing squash.
- * - Complete reduced motion support and zero-jitter RAF physics.
+ * The site cat. It strolls along the bottom of the screen, rests, grooms,
+ * naps, comes over when the cursor nears the bottom, purrs (hearts) when
+ * hovered and jumps with a meow when clicked.
  */
 export default function BottomScreenCat({ theme = 'light' }: BottomScreenCatProps) {
-  const {
-    containerRef,
-    wrapperRef,
-    bodyRef,
-    headRef,
-    currentState,
-    isPerkedUp,
-    isMeowing,
-    isSleeping,
-    isReducedMotion,
-    isHovered,
-    handleMouseEnter,
-    handleMouseLeave,
-    handleClick,
-  } = useCatStateMachine()
-
-  const isJumping = currentState === 'jumping'
+  const cat = useCatStateMachine()
+  const pose = POSE_FOR_STATE[cat.state]
+  const headX = (cat.facing === 1 ? HEAD_X[pose] : 1 - HEAD_X[pose]) * CAT.width
 
   return (
-    <div
-      ref={containerRef}
-      aria-hidden="true"
-      data-theme={theme}
-      className={`${styles.container} ${isReducedMotion ? styles.reducedMotionContainer : ''}`}
-    >
-      {/* ── Transformed Wrapper (translate3d X, pointer-events-auto) ── */}
+    <div ref={cat.containerRef} aria-hidden="true" data-theme={theme} className={s.container}>
       <div
-        ref={wrapperRef}
-        onClick={handleClick}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        className={styles.catWrapper}
-        title="Resting companion (Hover to pet, click to play)"
+        ref={cat.wrapperRef}
+        className={s.wrapper}
+        onPointerEnter={cat.onPointerEnter}
+        onPointerLeave={cat.onPointerLeave}
+        onClick={cat.onClick}
+        title="Pet me, or click to make me jump"
       >
-        {/* ── Ground Datum Line & Narrow Shadow (Anchored to floor) ── */}
-        <svg
-          className={styles.groundSvg}
-          width="64"
-          height="48"
-          viewBox="0 0 64 48"
-          aria-hidden="true"
-        >
-          {/* 1px Ink Hairline Ground Datum Line */}
-          <line
-            x1="6"
-            y1="44"
-            x2="58"
-            y2="44"
-            className={styles.groundLine}
-          />
-          {/* Faint narrow shadow that shrinks and fades in air during jump */}
+        <svg className={s.shadow} viewBox="0 0 120 90" width={CAT.width} height={CAT.height}>
           <ellipse
-            cx="32"
-            cy="44"
-            rx="16"
-            ry="1.2"
-            className={`${styles.groundShadow} ${isJumping ? styles.groundShadowJumping : ''}`}
+            cx="60"
+            cy="86.8"
+            rx={pose === 'sleep' ? 31 : pose === 'sit' ? 24 : 29}
+            ry="2.6"
+            className={`${s.shadowShape} ${cat.state === 'jumping' ? s.shadowAir : ''}`}
           />
         </svg>
 
-        {/* ── Editorial Label ("meow" with vermilion dot) on Click ── */}
-        {isMeowing && (
-          <div
-            className={styles.editorialLabel}
-            role="status"
-            aria-live="polite"
-          >
-            <span className={styles.editorialDot} />
-            <span className={styles.editorialText}>meow</span>
-          </div>
-        )}
+        <div ref={cat.bodyRef} className={s.body}>
+          <CatSvg state={cat.state} gait={cat.gait} petted={cat.petted} reduced={cat.reduced} eyesRef={cat.eyesRef} />
+        </div>
 
-        {/* ── Floating 'Z's when Sleeping (JetBrains Mono) ── */}
-        {isSleeping && !isReducedMotion && (
-          <div className={styles.sleepZContainer}>
-            <span className={styles.sleepZ1}>z</span>
-            <span className={styles.sleepZ2}>z</span>
-            <span className={styles.sleepZ3}>z</span>
-          </div>
-        )}
+        <div ref={cat.overlayRef} className={s.overlay}>
+          <div className={s.anchor} style={{ left: headX, ['--zdir' as string]: cat.facing }}>
+            {cat.meowing && <span className={s.meow}>meow!</span>}
 
-        {/* ── Body Elevator & Flipper (translates Y during jump, flips X on turn) ── */}
-        <div
-          ref={bodyRef}
-          className={`${styles.catBodyFlip} ${isPerkedUp ? styles.perkedUp : ''}`}
-        >
-          <CatSvg
-            headRef={headRef}
-            state={currentState}
-            isReducedMotion={isReducedMotion}
-            isPerkedUp={isPerkedUp}
-            isHovered={isHovered}
-          />
+            {cat.petted && !cat.meowing && !cat.reduced && (
+              <span className={s.hearts}>
+                {[0, 1, 2].map((i) => (
+                  <svg key={i} viewBox="0 0 12 11" className={s.heart}>
+                    <path d="M 6 10.4 C 1.4 7.2 0 5 0 3.2 C 0 1.4 1.4 0 3.1 0 C 4.4 0 5.4 0.8 6 1.8 C 6.6 0.8 7.6 0 8.9 0 C 10.6 0 12 1.4 12 3.2 C 12 5 10.6 7.2 6 10.4 Z" />
+                  </svg>
+                ))}
+              </span>
+            )}
+
+            {cat.state === 'sleeping' && !cat.reduced && (
+              <span className={s.zzz}>
+                <span>z</span>
+                <span>z</span>
+                <span>z</span>
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>
